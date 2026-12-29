@@ -26,6 +26,7 @@
     curvature: 0.42,
     radius: 10,
     arrow: 'end',
+    arrowStyle: 'classic',
     arrowSize: 7,
     autoSpread: true,
     avoidObstacles: true,
@@ -35,6 +36,14 @@
     labelFontSize: 11,
     fontFamily: '"Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif',
   };
+
+  function isTikzThemeActive() {
+    try {
+      return document.documentElement && document.documentElement.getAttribute('data-theme') === 'latex-tikz-minimal';
+    } catch (_) {
+      return false;
+    }
+  }
 
   function el(tag, attrs) {
     const node = document.createElementNS(SVG_NS, tag);
@@ -131,15 +140,17 @@
     return String(str).replace(/[^a-zA-Z0-9_-]/g, '_');
   }
 
-  function ensureArrowMarker(defs, color, size, direction) {
+  function ensureArrowMarker(defs, color, size, direction, arrowStyle) {
     const sz = size || DEFAULTS.arrowSize;
-    const id = sanitizeId(`vc-arr-${direction}-${color}-${sz}`);
+    const style = arrowStyle || 'classic';
+    const id = sanitizeId(`vc-arr-${style}-${direction}-${color}-${sz}`);
     if (defs.querySelector(`[id="${id}"]`)) return id;
 
+    const isStealth = style === 'stealth' || style === 'latex' || style === 'tikz';
     const marker = el('marker', {
       id,
       viewBox: '0 0 10 10',
-      refX: direction === 'start' ? '1.5' : '8.5',
+      refX: direction === 'start' ? (isStealth ? '1.2' : '1.5') : (isStealth ? '8.8' : '8.5'),
       refY: '5',
       markerWidth: sz,
       markerHeight: sz,
@@ -147,9 +158,13 @@
       markerUnits: 'userSpaceOnUse',
     });
 
-    const d = direction === 'start'
-      ? 'M 9 1.5 L 1.5 5 L 9 8.5 z'
-      : 'M 1 1.5 L 8.5 5 L 1 8.5 z';
+    const d = isStealth
+      ? (direction === 'start'
+          ? 'M 9 1.6 L 1.2 5 L 9 8.4 L 6.9 5 z'
+          : 'M 1 1.6 L 8.8 5 L 1 8.4 L 3.1 5 z')
+      : (direction === 'start'
+          ? 'M 9 1.5 L 1.5 5 L 9 8.5 z'
+          : 'M 1 1.5 L 8.5 5 L 1 8.5 z');
 
     marker.appendChild(el('path', { d, fill: color }));
     defs.appendChild(marker);
@@ -547,7 +562,7 @@
     };
     placedPills.push(finalBox);
 
-    const pillR = fmt(ph / 2);
+    const pillR = cfg.preset === 'tikz' || isTikzThemeActive() ? '2' : fmt(ph / 2);
     rectEl.setAttribute('x', fmt(finalBox.left));
     rectEl.setAttribute('y', fmt(finalBox.top));
     rectEl.setAttribute('width', fmt(pw));
@@ -563,10 +578,25 @@
   /**
    * Draw smart SVG connector links between elements or points.
    * Supports 'bezier', 'ortho-round', and 'straight' paths, bidirectional arrows,
+   * TikZ stealth preset (`preset: 'tikz'` or auto when data-theme="latex-tikz-minimal"),
    * automatic multi-port edge spreading, and obstacle-aware pill labels.
    */
   function drawLinks(links, options) {
-    const opts = Object.assign({}, DEFAULTS, options || {});
+    const useTikz = (options && options.preset === 'tikz') || (!(options && options.preset) && isTikzThemeActive());
+    const tikzDefaults = useTikz
+      ? {
+          color: '#111111',
+          strokeWidth: 1.15,
+          type: 'ortho-round',
+          radius: 2,
+          arrowStyle: 'stealth',
+          arrowSize: 6.5,
+          labelBg: '#FFFFFF',
+          labelColor: '#111111',
+          fontFamily: '"Times New Roman", "SimSun", "Songti SC", serif',
+        }
+      : {};
+    const opts = Object.assign({}, DEFAULTS, tikzDefaults, options || {});
     const canvas = resolveCanvas(opts.canvas);
     const { svg, defs } = ensureSvgLayer(canvas, opts.svg, opts.zIndex, 'overlay');
 
@@ -679,12 +709,13 @@
         pathAttrs['stroke-dasharray'] = s.dashed;
       }
 
+      const arrowStyle = s.arrowStyle || opts.arrowStyle;
       if (arrowMode === 'end' || arrowMode === 'both') {
-        const endId = ensureArrowMarker(defs, color, arrowSize, 'end');
+        const endId = ensureArrowMarker(defs, color, arrowSize, 'end', arrowStyle);
         pathAttrs['marker-end'] = `url(#${endId})`;
       }
       if (arrowMode === 'start' || arrowMode === 'both') {
-        const startId = ensureArrowMarker(defs, color, arrowSize, 'start');
+        const startId = ensureArrowMarker(defs, color, arrowSize, 'start', arrowStyle);
         pathAttrs['marker-start'] = `url(#${startId})`;
       }
 
@@ -977,12 +1008,13 @@
       if (s.dashed === true) bAttrs['stroke-dasharray'] = '4 3';
       else if (typeof s.dashed === 'string' && s.dashed) bAttrs['stroke-dasharray'] = s.dashed;
 
+      const busArrowStyle = opts.arrowStyle || (isTikzThemeActive() ? 'stealth' : 'classic');
       if (arrowMode === 'to-node' || arrowMode === 'both') {
-        const id = ensureArrowMarker(defs, color, opts.arrowSize, 'end');
+        const id = ensureArrowMarker(defs, color, opts.arrowSize, 'end', busArrowStyle);
         bAttrs['marker-end'] = `url(#${id})`;
       }
       if (arrowMode === 'to-bus' || arrowMode === 'both') {
-        const id = ensureArrowMarker(defs, color, opts.arrowSize, 'start');
+        const id = ensureArrowMarker(defs, color, opts.arrowSize, 'start', busArrowStyle);
         bAttrs['marker-start'] = `url(#${id})`;
       }
 

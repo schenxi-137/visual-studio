@@ -62,7 +62,7 @@ async function loadBundledSkill() {
     description,
     whenToUse:
       'Use whenever drawing, redesigning, or polishing architecture diagrams, flowcharts, roadmaps, spatial layouts, protocol frames, academic plots, or Draw.io files.',
-    metadata: { version: '3.1.0', plugin: 'dsh-visual-studio' },
+    metadata: { version: '3.2.0', plugin: 'dsh-visual-studio' },
     resourceBase: SKILL_DIR_POSIX,
     locator: skillMdPath.replaceAll('\\', '/'),
     path: skillMdPath.replaceAll('\\', '/'),
@@ -204,6 +204,11 @@ export function apply(ctx, config = {}) {
           extract_svg: { type: 'boolean', description: 'Extract primary standalone <svg> to .svg file.' },
           bundle_images: { type: 'boolean', description: 'Inline local file:// images as base64.' },
           transparent: { type: 'boolean', description: 'Render PNG with transparent background.' },
+          theme: {
+            type: 'string',
+            enum: ['academic-blueprint', 'editorial-swiss', 'soft-bento', 'warm-paper', 'tech-slate-dark', 'latex-tikz-minimal'],
+            description: 'Optional runtime data-theme override for instant re-skinning (e.g. latex-tikz-minimal).',
+          },
         },
       },
       timeoutMs,
@@ -225,6 +230,7 @@ export function apply(ctx, config = {}) {
         if (args.extract_svg) cli.push('--extract-svg');
         if (args.bundle_images) cli.push('--bundle-images');
         if (args.transparent) cli.push('--transparent');
+        if (args.theme) cli.push('--theme', args.theme);
         return { content: await runPython(pythonCmd, 'render_visual.py', cli, timeoutMs) };
       },
       isConcurrencySafe: () => true,
@@ -242,7 +248,7 @@ export function apply(ctx, config = {}) {
           spec_json: { type: 'string', description: 'Inline JSON spec string.' },
           theme: {
             type: 'string',
-            enum: ['academic-blueprint', 'editorial-swiss', 'soft-bento', 'warm-paper', 'tech-slate-dark'],
+            enum: ['academic-blueprint', 'editorial-swiss', 'soft-bento', 'warm-paper', 'tech-slate-dark', 'latex-tikz-minimal'],
             description: 'Restrained visual theme override.',
           },
           demo: { type: 'boolean', description: 'Generate built-in demo .drawio when no spec is supplied.' },

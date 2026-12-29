@@ -2,10 +2,10 @@
 name: visual-craft
 description: >-
   顶刊级架构图、流程图、课程设计/论文配图与学术实验数据可视化引擎（Visual Studio v3.1）。内置 6 套 75/18/7 克制配色 HTML 构图模板、42 枚统一线性 SVG 图标、DOM 自动锚点连线库、Playwright 3x PNG/严格单页无痕矢量 PDF 批量渲染与 6 项 DOM QA 体检、8 大出版级 Matplotlib 数据图配方（含黑白打印安全与显著性括号）及 JSON 转 .drawio 生成器。
-triggers: [画图, 作图, 配图, 架构图, 流程图, 技术路线, 时序图, 空间部署, 实验图, 对比图, 论文图, 课设配图, 统计图, 雷达图, 热力图, 消融实验, drawio, diagram, flowchart, architecture, chart, plot, visual]
+triggers: [画图, 作图, 配图, 架构图, 流程图, 技术路线, 时序图, 空间部署, 实验图, 对比图, 论文图, 课设配图, 统计图, 雷达图, 热力图, 消融实验, tikz, latex, drawio, diagram, flowchart, architecture, chart, plot, visual]
 ---
 
-# Visual Craft v3.1（DeepSeek Harness 版）
+# Visual Craft v3.2（DeepSeek Harness 版）
 
 面向课程设计报告、毕业论文、学术投稿与答辩 PPT 的专业作图工作流。彻底告别裸 Mermaid 简陋、默认 Matplotlib 土气、多列彩虹色卡、纯方框堆字与 PDF 空白第二页。
 
@@ -42,10 +42,12 @@ triggers: [画图, 作图, 配图, 架构图, 流程图, 技术路线, 时序图
 4. `04_split_before_after.html` — 灰调传统痛点 vs 主色优化闭环 + 底部 KPI 收益带
 5. `05_protocol_frame_sequence.html` — 协议字节位域展开 + 时序握手 + 状态机微波形
 6. `06_hub_spoke_ecosystem.html` — 中心决策枢纽辐射 + 六场景双向流生态
+7. `07_latex_tikz_block_diagram.html` — 纯白无阴影、1px 细黑线、Times+宋体斜体公式、TikZ 燕尾正交箭头科研框图
 
-**配色铁律（严禁彩虹色卡）**：
+**配色铁律（严禁彩虹色卡）与自动风格路由**：
 - **75% 中性灰白基底 + 18% 唯一领域主色 + 7% 唯一焦点/告警色**。
-- 5 套预设（`<html data-theme="...">`，完整 CSS 变量见 `references/design_tokens.md`）：`academic-blueprint`、`editorial-swiss`、`soft-bento`、`warm-paper`、`tech-slate-dark`。
+- 6 套预设（`<html data-theme="...">` 或 `render_visual.py --theme` 一键无损换肤，完整变量见 `references/design_tokens.md`）：`academic-blueprint`、`editorial-swiss`、`soft-bento`、`warm-paper`、`tech-slate-dark`、`latex-tikz-minimal`（硬核 SCI/IEEE/TikZ 极简白纸线稿风，配套数据图主题 `plot_theme.apply_theme("tikz")`）。
+- **自动风格分流**：答辩 PPT/展示用 `editorial-swiss` / `soft-bento`；用户提到“严谨论文风/期刊/TikZ/朴素线框/黑白印刷”时自动选用 `latex-tikz-minimal` + `tikz`，并支持随时通过 `--theme` 3 秒无损换肤。
 - 42 枚统一线宽内联 SVG 图标见 `references/svg_icons.md`（禁止贴廉价系统 Emoji）。
 - 块级画布硬约束：`#canvas` 必须为块级容器，**严禁 `body { display: inline-block }`**，所有可见字号 `>= 10px`。
 
@@ -65,7 +67,7 @@ python "<SKILL_DIR>/scripts/render_visual.py" \
 python "<SKILL_DIR>/scripts/render_visual.py" \
   --batch "./figs/*.html" --out-dir "./out" --preset ieee-double --pdf
 ```
-- 支持 `--selector`（默认 `#canvas`）、`--preset {auto,word-full,word-half,ppt-16x9,ieee-single,ieee-double,poster}`、`--width`/`--height`/`--scale`、`--pdf`、`--extract-svg`、`--bundle-images`、`--transparent`。
+- 支持 `--selector`（默认 `#canvas`）、`--preset {auto,word-full,word-half,ppt-16x9,ieee-single,ieee-double,poster}`、`--theme {academic-blueprint,editorial-swiss,soft-bento,warm-paper,tech-slate-dark,latex-tikz-minimal}`（运行时一键换肤）、`--width`/`--height`/`--scale`、`--pdf`、`--extract-svg`、`--bundle-images`、`--transparent`。
 - **自动连线库**：HTML 内引入 `scripts/svg_connectors.js` 后可调用 `VisualConnectors.drawLinks(...)`、`drawFunnel(...)`、`drawBus(...)`、`clear(...)`。
 
 ### 3.2 出版级学术数据图（`scripts/plot_theme.py` & `scripts/chart_recipes.py`）

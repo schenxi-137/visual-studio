@@ -104,6 +104,24 @@ THEMES: Dict[str, Dict[str, str]] = {
         "accent_border": "#FBBF24",
         "line": "#94A3B8",
     },
+    "latex-tikz-minimal": {
+        "bg": "#FFFFFF",
+        "surface": "#FFFFFF",
+        "surface_muted": "#F8FAFC",
+        "card": "#FFFFFF",
+        "card_border": "#1F2937",
+        "text": "#111111",
+        "muted": "#4B5563",
+        "primary": "#111827",
+        "primary_soft": "#F1F5F9",
+        "primary_border": "#111827",
+        "accent": "#1E3A5F",
+        "accent_soft": "#F8FAFC",
+        "accent_border": "#1E3A5F",
+        "line": "#111111",
+        "sharp": "1",
+        "font": "Times New Roman",
+    },
 }
 
 FONT_FAMILY = "Microsoft YaHei"
@@ -153,10 +171,18 @@ def _node_style(role: str, palette: Dict[str, str]) -> str:
         stroke = palette["card_border"]
         stroke_w = "1.3"
 
+    is_sharp = palette.get("sharp") == "1"
+    font = palette.get("font", FONT_FAMILY)
+    round_str = "rounded=0;shadow=0;" if is_sharp else "rounded=1;arcSize=12;"
+    if is_sharp and role in ("primary", "accent"):
+        stroke_w = "1.5"
+    elif is_sharp:
+        stroke_w = "1.0"
+
     return (
-        f"rounded=1;arcSize=12;whiteSpace=wrap;html=1;"
+        f"{round_str}whiteSpace=wrap;html=1;"
         f"fillColor={fill};strokeColor={stroke};strokeWidth={stroke_w};"
-        f"fontFamily={FONT_FAMILY};fontSize=12;fontColor={palette['text']};"
+        f"fontFamily={font};fontSize=12;fontColor={palette['text']};"
         f"spacingLeft=8;spacingRight=8;spacingTop=6;spacingBottom=6;"
     )
 
@@ -176,32 +202,40 @@ def _lane_style(role: str, palette: Dict[str, str]) -> str:
         stroke = palette["card_border"]
         font_color = palette["text"]
 
+    is_sharp = palette.get("sharp") == "1"
+    font = palette.get("font", FONT_FAMILY)
+    round_str = "rounded=0;shadow=0;" if is_sharp else "rounded=1;arcSize=6;"
+
     return (
-        f"rounded=1;arcSize=6;whiteSpace=wrap;html=1;container=1;collapsible=0;"
+        f"{round_str}whiteSpace=wrap;html=1;container=1;collapsible=0;"
         f"verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;"
-        f"fillColor={fill};strokeColor={stroke};strokeWidth=1.2;"
+        f"fillColor={fill};strokeColor={stroke};strokeWidth={'1.0' if is_sharp else '1.2'};"
         f"dashed=1;dashPattern=6 4;"
-        f"fontFamily={FONT_FAMILY};fontSize=13;fontStyle=1;fontColor={font_color};"
+        f"fontFamily={font};fontSize=13;fontStyle=1;fontColor={font_color};"
     )
 
 
 def _edge_style(edge: Dict[str, Any], palette: Dict[str, str]) -> str:
-    """Return orthogonal rounded connector style."""
+    """Return orthogonal connector style (rounded or crisp TikZ sharp)."""
     role = edge.get("role", "default")
     color = (
         palette["primary"] if role == "primary"
         else palette["accent"] if role == "accent"
         else palette["line"]
     )
-    stroke_w = edge.get("width", 1.8 if role in ("primary", "accent") else 1.4)
+    is_sharp = palette.get("sharp") == "1"
+    font = palette.get("font", FONT_FAMILY)
+    default_w = 1.1 if is_sharp else (1.8 if role in ("primary", "accent") else 1.4)
+    stroke_w = edge.get("width", default_w)
     dashed = "dashed=1;dashPattern=6 4;" if edge.get("dashed") else ""
-    start_arrow = "startArrow=classic;startFill=1;" if edge.get("bidirectional") else "startArrow=none;"
+    arr_kind = "classicThin" if is_sharp else "classic"
+    start_arrow = f"startArrow={arr_kind};startFill=1;" if edge.get("bidirectional") else "startArrow=none;"
 
     return (
-        f"edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;"
+        f"edgeStyle=orthogonalEdgeStyle;rounded={'0' if is_sharp else '1'};orthogonalLoop=1;jettySize=auto;html=1;"
         f"strokeColor={color};strokeWidth={stroke_w};{dashed}"
-        f"{start_arrow}endArrow=classic;endFill=1;"
-        f"fontFamily={FONT_FAMILY};fontSize=10.5;fontColor={color};"
+        f"{start_arrow}endArrow={arr_kind};endFill=1;"
+        f"fontFamily={font};fontSize=10.5;fontColor={color};"
         f"labelBackgroundColor={palette['bg']};"
     )
 

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="latex-tikz-minimal">
+<head>
+<meta charset="utf-8"/>
+<title>Archetype 07 · LaTeX TikZ Minimal Academic Block Diagram</title>
+<style>
+  :root[data-theme="latex-tikz-minimal"] {
+    --bg: #FFFFFF;
+    --surface: #FFFFFF;
+    --surface-muted: #F8FAFC;
+    --card: #FFFFFF;
+    --card-border: #111827;
+    --border-subtle: #4B5563;
+    --text: #111111;
+    --muted: #4B5563;
+    --primary: #111827;
+    --primary-soft: #F1F5F9;
+    --accent: #1E3A5F;
+    --line: #111111;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); color: var(--text); }
+  #canvas {
+    width: 1120px;
+    position: relative;
+    background: #FFFFFF;
+    padding: 28px 34px 24px;
+    font-family: "Times New Roman", "SimSun", "Songti SC", "Noto Serif CJK SC", serif;
+  }
+
+  /* Pure academic header — zero gradients, zero pills, thin bottom rule */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: 10px;
+    margin-bottom: 22px;
+    border-bottom: 1.5px solid #111111;
+  }
+  .title {
+    font-family: "SimHei", "Microsoft YaHei", "Times New Roman", sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: #111111;
+  }
+  .subtitle {
+    font-size: 12px;
+    color: #374151;
+    margin-top: 4px;
+  }
+  .fig-tag {
+    font-family: "Times New Roman", serif;
+    font-size: 12px;
+    font-style: italic;
+    color: #374151;
+    white-space: nowrap;
+  }
+
+  /* Main TikZ schematic grid */
+  .tikz-stage {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: 118px 46px 1fr 185px;
+    gap: 28px;
+    align-items: center;
+    padding: 12px 0 6px;
+  }
+
+  /* Input / Output terminal nodes */
+  .term-box {
+    border: 1px solid #111111;
+    border-radius: 2px;
+    background: #FFFFFF;
+    padding: 10px 10px;
+    text-align: center;
+  }
+  .term-sym {
+    font-family: "Times New Roman", serif;
+    font-size: 14.5px;
+    font-style: italic;
+    font-weight: 700;
+  }
+  .term-lbl {
+    font-size: 11px;
+    color: #374151;
+    margin-top: 3px;
+  }
+
+  /* Classic TikZ summing junction circle */
+  .sum-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .sum-node {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1.2px solid #111111;
+    background: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Times New Roman", serif;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .sign-plus {
+    position: absolute;
+    left: -6px;
+    top: -12px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .sign-minus {
+    position: absolute;
+    left: 22px;
+    bottom: -15px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  /* Center forward + feedback subsystem area */
+  .core-column {
+    display: flex;
+    flex-direction: column;
+    gap: 38px;
+  }
+
+  .subsystem {
+    border: 1px dashed #374151;
+    border-radius: 2px;
+    padding: 18px 16px 16px;
+    position: relative;
+    background: #FFFFFF;
+  }
+  .subsystem.highlight {
+    border: 1.2px dashed #1E3A5F;
+    background: #F8FAFC;
+  }
+  .subsys-label {
+    position: absolute;
+    top: -10px;
+    left: 12px;
+    background: #FFFFFF;
+    padding: 0 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #111111;
+    font-family: "SimHei", "Times New Roman", sans-serif;
+  }
+  .subsystem.highlight .subsys-label {
+    color: #1E3A5F;
+  }
+
+  .forward-row {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr 1fr;
+    gap: 34px;
+    align-items: stretch;
+  }
+
+  .block {
+    border: 1px solid #111111;
+    border-radius: 2px;
+    background: #FFFFFF;
+    padding: 11px 12px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+  }
+  .block.core {
+    border: 1.6px solid #1E3A5F;
+    background: #F1F5F9;
+  }
+  .block-title {
+    font-family: "SimHei", "Microsoft YaHei", sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #111111;
+  }
+  .block.core .block-title { color: #1E3A5F; }
+  .block-eq {
+    font-family: "Times New Roman", serif;
+    font-size: 12.5px;
+    font-style: italic;
+    color: #111111;
+  }
+  .block-note {
+    font-size: 10.5px;
+    color: #374151;
+    line-height: 1.4;
+  }
+
+  .feedback-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 46px;
+    padding: 0 24px;
+  }
+
+  /* Right output & verification column */
+  .out-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  /* Bottom academic notation / equation rule */
+  .notation-bar {
+    margin-top: 22px;
+    padding-top: 10px;
+    border-top: 1px solid #111111;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: #374151;
+    gap: 16px;
+  }
+  .math { font-family: "Times New Roman", serif; font-style: italic; color: #111111; }
+  .mono { font-family: "Consolas", monospace; font-size: 10.5px; }
+</style>
+</head>
+<body>
+<div id="canvas">
+  <div class="header">
+    <div>
+      <div class="title">基于自适应滤波与闭环反馈的多点恒温控制模型框图</div>
+      <div class="subtitle">纯白无阴影硬核科研排版（LaTeX TikZ 风格：1px 细实线 · 衬线斜体公式 · 正交燕尾箭头 · 100% 黑白印刷安全）</div>
+    </div>
+    <div class="fig-tag">Fig. 1 · LaTeX / TikZ Minimal Preset</div>
+  </div>
+
+  <div class="tikz-stage">
+    <!-- Left Reference Input -->
+    <div class="term-box" id="ref" data-node="ref">
+      <div class="term-sym">r(k)</div>
+      <div class="term-lbl">目标温区设定</div>
+      <div class="block-note">2–8 ℃ 基准</div>
+    </div>
+
+    <!-- Summing Junction -->
+    <div class="sum-wrap">
+      <span class="sign-plus">+</span>
+      <div class="sum-node" id="sum" data-node="sum">&Sigma;</div>
+      <span class="sign-minus">&minus;</span>
+    </div>
+
+    <!-- Middle Forward & Feedback Subsystems -->
+    <div class="core-column">
+      <div class="subsystem highlight">
+        <span class="subsys-label">(a) 前向控制与边缘决策链路</span>
+        <div class="forward-row">
+          <div class="block" id="ctrl" data-node="ctrl">
+            <div class="block-title">离散 PID 控制器</div>
+            <div class="block-eq">u(k) = G<sub>c</sub>(z) &middot; e(k)</div>
+            <div class="block-note">防积分饱和限幅</div>
+          </div>
+          <div class="block core" id="core" data-node="core">
+            <div class="block-title">自适应门控与多级决策</div>
+            <div class="block-eq">S(k+1) = f(S(k), E(k), &tau;)</div>
+            <div class="block-note">区分除霜瞬态与持续超温 (S0–S3)</div>
+          </div>
+          <div class="block" id="plant" data-node="plant">
+            <div class="block-title">冷库热力学对象</div>
+            <div class="block-eq">G<sub>p</sub>(s) = K / (Ts + 1)</div>
+            <div class="block-note">蒸发器制冷 + 门区热桥扰动</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="subsystem">
+        <span class="subsys-label">(b) 多点传感观测与卡尔曼去噪反馈回路</span>
+        <div class="feedback-row">
+          <div class="block" id="kf" data-node="kf">
+            <div class="block-title">卡尔曼状态估计器</div>
+            <div class="block-eq">x&#770;(k|k) = x&#770;(k|k&minus;1) + K<sub>k</sub>&nu;<sub>k</sub></div>
+            <div class="block-note">抑制单点跳变与测量噪声</div>
+          </div>
+          <div class="block" id="sensor" data-node="sensor">
+            <div class="block-title">多点传感阵列 (S1–S8)</div>
+            <div class="block-eq">z(k) = H &middot; y(k) + w(k)</div>
+            <div class="block-note">温湿度 + 门磁周期采样</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Output & Traceability -->
+    <div class="out-stack">
+      <div class="term-box" id="out" data-node="out">
+        <div class="term-sym">y(k)</div>
+        <div class="term-lbl">库内实际温场分布</div>
+        <div class="block-note">24 h 连续达标输出</div>
+      </div>
+      <div class="block" id="audit" data-node="audit">
+        <div class="block-title">GSP 电子追溯归档</div>
+        <div class="block-note">TCP :9500 报文落盘与告警联动</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notation-bar">
+    <span><strong>符号说明：</strong><span class="math">r(k)</span> 设定参考值，<span class="math">e(k) = r(k) &minus; x&#770;(k)</span> 跟踪误差，<span class="math">u(k)</span> 控制量，<span class="math">w(k)</span> 传感观测噪声。</span>
+    <span class="mono">Visual Studio v3.2 · data-theme="latex-tikz-minimal"</span>
+  </div>
+</div>
+
+<script src="../scripts/svg_connectors.js"></script>
+<script>
+window.addEventListener('load', () => {
+  if (!window.VisualConnectors) return;
+  VisualConnectors.drawLinks([
+    { from: '#ref', to: '#sum', fromAnchor: 'right', toAnchor: 'left', type: 'straight' },
+    { from: '#sum', to: '#ctrl', fromAnchor: 'right', toAnchor: 'left', type: 'ortho-round', label: 'e(k)' },
+    { from: '#ctrl', to: '#core', fromAnchor: 'right', toAnchor: 'left', type: 'straight', label: 'u(k)' },
+    { from: '#core', to: '#plant', fromAnchor: 'right', toAnchor: 'left', type: 'straight' },
+    { from: '#plant', to: '#out', fromAnchor: 'right', toAnchor: 'left', type: 'straight', label: 'y(k)' },
+    { from: '#out', to: '#audit', fromAnchor: 'bottom', toAnchor: 'top', type: 'straight', dashed: true, label: '上报' },
+    { from: '#out', to: '#sensor', fromAnchor: 'left', toAnchor: 'right', fromPort: 0.78, type: 'ortho-round', label: '采样反馈' },
+    { from: '#sensor', to: '#kf', fromAnchor: 'left', toAnchor: 'right', type: 'straight', label: 'z(k)' },
+    { from: '#kf', to: '#sum', fromAnchor: 'left', toAnchor: 'bottom', type: 'ortho-round', label: 'x̂(k)' }
+  ], { canvas: '#canvas', preset: 'tikz', clear: true });
+});
+</script>
+</body>
+</html>

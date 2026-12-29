@@ -135,6 +135,54 @@
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   --shadow-hero: 0 18px 40px rgba(0, 0, 0, 0.5);
 }
+
+/* === Preset 6: latex-tikz-minimal (硬核科研极简风 · SCI/IEEE/LaTeX TikZ 论文) === */
+:root[data-theme="latex-tikz-minimal"] {
+  --bg: #FFFFFF;
+  --grid-dot: transparent;
+  --surface: #FFFFFF;
+  --surface-muted: #F8FAFC;
+  --card: #FFFFFF;
+  --card-border: #1F2937;
+  --card-border-subtle: #4B5563;
+  --text: #111111;
+  --text-secondary: #1F2937;
+  --muted: #4B5563;
+  --primary: #111827;        /* 90%+ 纯黑白灰墨色 */
+  --primary-mid: #1E3A5F;    /* 极克制深藏青辅助 */
+  --primary-soft: #F1F5F9;   /* 极浅单色底纹（黑白印刷清晰） */
+  --primary-border: #111827;
+  --accent: #1E3A5F;         /* 极克制深藏青重点（或 #991B1B 暗酒红） */
+  --accent-soft: #F8FAFC;
+  --accent-border: #1E3A5F;
+  --warn: #7C2D12;
+  --warn-soft: #F8FAFC;
+  --line: #111111;
+  --shadow: none;
+  --shadow-hero: none;
+  --radius-card: 2px;
+  --radius-badge: 2px;
+}
+
+/* 通用一键去网页感覆盖层：任意模板切 data-theme="latex-tikz-minimal" 即秒变纯正 TikZ 学术线稿 */
+html[data-theme="latex-tikz-minimal"] body,
+html[data-theme="latex-tikz-minimal"] #canvas {
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+  font-family: "Times New Roman", "SimSun", "Songti SC", "Noto Serif CJK SC", serif !important;
+  color: #111111 !important;
+}
+html[data-theme="latex-tikz-minimal"] #canvas * {
+  box-shadow: none !important;
+}
+html[data-theme="latex-tikz-minimal"] .card,
+html[data-theme="latex-tikz-minimal"] [data-node],
+html[data-theme="latex-tikz-minimal"] .lane,
+html[data-theme="latex-tikz-minimal"] .panel,
+html[data-theme="latex-tikz-minimal"] .hero-panel {
+  border-radius: 2px !important;
+  border-color: #1F2937 !important;
+}
 ```
 
 ## 2. 工程微点阵背景 + 块级精确画布约束

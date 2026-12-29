@@ -1,19 +1,19 @@
-# Visual Studio 作图路由规范 (v3.1 · Antigravity 版)
+# Visual Studio 作图路由规范 (v3.2 · Antigravity 版)
 
 当用户请求绘制、美化或优化任何图表与配图（架构图、流程图、技术路线、泳道、协议帧、ER/UML、空间部署、实验对比图、统计可视化、课设/论文/答辩配图）时，**必须先读取并遵循 `visual-craft` 技能**，严禁退回裸 Mermaid 或默认 Matplotlib。
 
 ## 五条核心作图铁律
 
 1. **按图选引擎，复用 v3.1 现成资产**：
-   - **架构/流程/路线/对比/协议/生态图**：优先复用 `templates/01_*.html`–`06_*.html` + `references/svg_icons.md`（42 枚线性 SVG 图标）+ `scripts/svg_connectors.js` 自动锚点连线，经 `scripts/render_visual.py` 导出 3x PNG 与单页矢量 PDF（多图用 `--batch`）。
-   - **实验数据/统计对比图**：使用 `scripts/plot_theme.py` + `scripts/chart_recipes.py`（8 大顶刊配方，内置中文字体、显著性括号、曲线直标、`bw_safe=True` 黑白安全与无痕 300 DPI PNG/SVG/PDF 导出）。
+   - **架构/流程/路线/对比/协议/生态/科研框图**：优先复用 `templates/01_*.html`–`07_*.html` + `references/svg_icons.md`（42 枚线性 SVG 图标）+ `scripts/svg_connectors.js` 自动锚点连线，经 `scripts/render_visual.py`（支持 `--theme` 一键换肤）导出 3x PNG 与单页矢量 PDF（多图用 `--batch`）。
+   - **实验数据/统计对比图**：使用 `scripts/plot_theme.py` + `scripts/chart_recipes.py`（8 大顶刊配方，内置中文字体、显著性括号、曲线直标、`tikz` 硬核论文风与 `bw_safe=True` 黑白安全，无痕 300 DPI PNG/SVG/PDF 导出）。
    - **空间部署/硬件/物理场景**：用 `templates/03_spatial_callout_overlay.html` 走矢量剖面或**混合管线**（`image-generator` **严格无文字** 3D 等轴测底图 + HTML/SVG 中文引线层）。
    - **二次手动编辑**：用 `scripts/build_drawio.py` 由 JSON 生成克制配色、微软雅黑 `.drawio` 源文件。
    - **交互探索**用 `generative_ui`；仅用户明确索要 Markdown 源码时才用定制配色 Mermaid。
 
 2. **审美底线（75/18/7 克制配色 + 图形语言 + 黑白打印安全）**：
    - 严禁彩虹色块并排！遵循 **75% 中性灰白 + 18% 单领域主色 + 7% 单焦点/告警色**（`rainbow_hue_warning: true` 必改）。
-   - 严禁等宽矩形堆字：从 6 大非对称/层次构图原型选型，每张非数据图至少含统一 SVG 图标与 1 个微示意图/微组件；兼顾黑白打印安全（线型/虚实/边框双重编码，统计图按需 `bw_safe=True`）。
+   - 严禁等宽矩形堆字：从 7 大构图原型选型，每张非数据图至少含统一 SVG 图标或领域微示意图；按场景自动选风格（答辩 PPT/展示用 `editorial-swiss`/`soft-bento`，严肃论文/SCI/IEEE/朴素线框风自动切 `latex-tikz-minimal` 与 `plot_theme("tikz")`），并支持通过 `--theme` 3 秒无损换肤。
 
 3. **出图必过 DOM QA 与视觉目检（禁止盲交）**：
    - 核验 `QA_REPORT`：`overflow_count == 0`、`outside_canvas_count == 0`、`overlap_count == 0`、`tiny_font_count == 0`、`rainbow_hue_warning == false`、`broken_image_count == 0`，且 `--pdf` 时 `pdf_pages == 1`。

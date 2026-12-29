@@ -10,7 +10,7 @@ description: >-
   JSON-to-.drawio XML generation, and environment doctor checks.
 ---
 
-# Visual Craft v3.1: 顶刊级作图与学术可视化总控手册（Antigravity 版）
+# Visual Craft v3.2: 顶刊级作图与学术可视化总控手册（Antigravity 版）
 
 彻底解决 AI 作图的两大顽疾：
 1. **默认土气**：裸 Mermaid 生硬、默认 Matplotlib 配色杂乱、中文截断、箭头穿字、PDF 多出空白第 2 页。
@@ -60,6 +60,7 @@ description: >-
 | 04 | [templates/04_split_before_after.html](./templates/04_split_before_after.html) | `editorial-swiss` | 传统痛点 vs 本文优化、方案升级对照 | 左侧低饱和灰调痛点（瓶颈标+超限曲线）→ 右侧主色闭环 + 3-KPI 收益带 |
 | 05 | [templates/05_protocol_frame_sequence.html](./templates/05_protocol_frame_sequence.html) | `academic-blueprint` | 通信协议帧、握手时序、状态机与低功耗占空比 | 顶部按字节位域分段展开 + 三端时序交互 + 底部状态机跃迁微波形 |
 | 06 | [templates/06_hub_spoke_ecosystem.html](./templates/06_hub_spoke_ecosystem.html) | `warm-paper` | 核心中枢赋能多场景、多源异构数据汇聚 | 中央高权重决策中枢 + 外围六大语义场景节点 + 双向流向胶囊标签 |
+| 07 | [templates/07_latex_tikz_block_diagram.html](./templates/07_latex_tikz_block_diagram.html) | `latex-tikz-minimal` | 严肃 SCI/IEEE 论文、控制闭环/算法框图、导师偏爱朴素手画感 | 纯白无阴影、1px 细黑线、Times+宋体斜体公式、TikZ 燕尾正交箭头 |
 
 > **布局硬约束**：所有 HTML 画布采用块级 `#canvas`（**严禁 `body { display: inline-block }`**，避免 Chromium PDF 产生空白页），所有可见字号 `>= 10px`。
 
@@ -69,12 +70,15 @@ description: >-
 
 > **最高红线**：严禁给同级 4~6 个步骤各自贴上蓝、绿、青、紫、橙等彩虹色！`render_visual.py` 会在高饱和色相桶 `> 3` 时自动触发 `rainbow_hue_warning: true`。
 
-五套预设（`<html data-theme="...">`，完整变量见 [references/design_tokens.md](./references/design_tokens.md)）：
-1. **`academic-blueprint`**：纯白工程蓝图 · 冰川深蓝 `#0F4C81` + 朱砂红 `#DC2626`
-2. **`editorial-swiss`**：瑞士杂志风 · 深海蓝 `#1D4ED8` + 珊瑚红 `#E11D48`
-3. **`soft-bento`**：克制柔光 Bento · 石墨靛 `#3730A3` + 琥珀 `#D97706`
-4. **`warm-paper`**：暖纸博物风 · 鼠尾草绿 `#2F6F5E` + 陶土红 `#C2410C`
-5. **`tech-slate-dark`**：深色展板风 · 冰青 `#38BDF8` + 琥珀 `#FBBF24`
+六套预设（`<html data-theme="...">` 或 `render_visual.py --theme` 一键无损换肤，完整变量见 [references/design_tokens.md](./references/design_tokens.md)）：
+1. **`academic-blueprint`**：纯白工程蓝图 · 冰川深蓝 `#0F4C81` + 朱砂红 `#DC2626`（课设报告/工程方案）
+2. **`editorial-swiss`**：瑞士杂志风 · 深海蓝 `#1D4ED8` + 珊瑚红 `#E11D48`（答辩 PPT/汇报展示）
+3. **`soft-bento`**：克制柔光 Bento · 石墨靛 `#3730A3` + 琥珀 `#D97706`（软件/AI 系统架构）
+4. **`warm-paper`**：暖纸博物风 · 鼠尾草绿 `#2F6F5E` + 陶土红 `#C2410C`（生态/教学/社科叙事）
+5. **`tech-slate-dark`**：深色展板风 · 冰青 `#38BDF8` + 琥珀 `#FBBF24`（仅深色 PPT/Banner）
+6. **`latex-tikz-minimal`**：硬核科研极简风 · 纯白无阴影无点阵 · 1px 细黑框 · Times+宋体 · TikZ 燕尾箭头（严肃期刊/导师偏好朴素线稿/黑白印刷首选；配套数据图主题为 `plot_theme.apply_theme("tikz")`）
+
+> **自动风格路由**：无需弹窗打断——用户提到“严谨论文风/期刊/TikZ/朴素线框/黑白印刷”时自动选用 `latex-tikz-minimal` + `tikz`；提到“答辩 PPT/展示/现代感”时选用 `editorial-swiss` / `soft-bento`；画完后可随时通过 `--theme <预设名>` 3 秒无损换肤。
 
 ---
 
@@ -90,9 +94,13 @@ description: >-
 
 ### 5.1 HTML/SVG 渲染与 DOM QA（`scripts/render_visual.py`）
 ```bash
-# 单图渲染（Word 通栏 3x PNG + 精确单页无痕矢量 PDF + 本地图片自动内联）
+# 单图渲染（Word 通栏 3x PNG + 精确单页无痕矢量 PDF；可选 --theme 一键换肤如 latex-tikz-minimal）
 python "<SKILL_DIR>/scripts/render_visual.py" \
   --input "./arch.html" --output "./arch.png" --preset word-full --pdf --bundle-images
+
+# 一键换肤示例：同一份 HTML 源码 3 秒另存为硬核 TikZ 科研论文版
+python "<SKILL_DIR>/scripts/render_visual.py" \
+  --input "./arch.html" --output "./arch_tikz.png" --preset ieee-double --theme latex-tikz-minimal --pdf
 
 # 批量渲染（单浏览器实例极速出全章配图）
 python "<SKILL_DIR>/scripts/render_visual.py" \

@@ -715,6 +715,55 @@ def render_one(browser, input_path: Path, output_path: Path, opts: dict) -> dict
         page.on("pageerror", lambda err: page_errors.append(str(err)))
         page.goto(html_path.as_uri(), wait_until="networkidle")
 
+        # Optional instant re-skinning via --theme (e.g., --theme latex-tikz-minimal)
+        if opts.get("theme"):
+            target_theme = opts["theme"]
+            page.evaluate("(t) => document.documentElement.setAttribute('data-theme', t)", target_theme)
+            if target_theme == "latex-tikz-minimal":
+                page.add_style_tag(content="""
+                    :root[data-theme="latex-tikz-minimal"] {
+                      --bg: #FFFFFF !important;
+                      --grid-dot: transparent !important;
+                      --surface: #FFFFFF !important;
+                      --surface-muted: #F8FAFC !important;
+                      --card: #FFFFFF !important;
+                      --card-border: #1F2937 !important;
+                      --card-border-subtle: #4B5563 !important;
+                      --text: #111111 !important;
+                      --text-secondary: #1F2937 !important;
+                      --muted: #4B5563 !important;
+                      --primary: #111827 !important;
+                      --primary-mid: #1E3A5F !important;
+                      --primary-soft: #F1F5F9 !important;
+                      --primary-border: #111827 !important;
+                      --accent: #1E3A5F !important;
+                      --accent-soft: #F8FAFC !important;
+                      --accent-border: #1E3A5F !important;
+                      --line: #111111 !important;
+                      --shadow: none !important;
+                      --shadow-hero: none !important;
+                    }
+                    html[data-theme="latex-tikz-minimal"] body,
+                    html[data-theme="latex-tikz-minimal"] #canvas {
+                      background-color: #FFFFFF !important;
+                      background-image: none !important;
+                      font-family: "Times New Roman", "SimSun", "Songti SC", "Noto Serif CJK SC", serif !important;
+                      color: #111111 !important;
+                    }
+                    html[data-theme="latex-tikz-minimal"] #canvas * {
+                      box-shadow: none !important;
+                    }
+                    html[data-theme="latex-tikz-minimal"] .card,
+                    html[data-theme="latex-tikz-minimal"] [data-node],
+                    html[data-theme="latex-tikz-minimal"] .lane,
+                    html[data-theme="latex-tikz-minimal"] .panel,
+                    html[data-theme="latex-tikz-minimal"] .hero-panel {
+                      border-radius: 2px !important;
+                      border-color: #1F2937 !important;
+                    }
+                """)
+            page.evaluate("() => window.dispatchEvent(new Event('resize'))")
+
         # Wait for fonts and two animation frames so JS connector scripts finish
         page.evaluate(
             "() => document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))"
@@ -857,6 +906,7 @@ def resolve_options(args) -> dict:
         "extract_svg": args.extract_svg,
         "bundle_images": args.bundle_images,
         "transparent": args.transparent,
+        "theme": args.theme,
     }
 
 
@@ -961,6 +1011,19 @@ def main():
     parser.add_argument("--pdf", action="store_true", help="Also export an exact-fit 1-page vector PDF alongside the PNG")
     parser.add_argument("--extract-svg", action="store_true", help="Extract primary standalone <svg> to .svg alongside the PNG")
     parser.add_argument("--bundle-images", action="store_true", help="Inline local images as base64 data URIs before rendering")
+    parser.add_argument(
+        "--theme",
+        choices=[
+            "academic-blueprint",
+            "editorial-swiss",
+            "soft-bento",
+            "warm-paper",
+            "tech-slate-dark",
+            "latex-tikz-minimal",
+        ],
+        default=None,
+        help="Optional runtime data-theme override for instant re-skinning (e.g. latex-tikz-minimal)",
+    )
     parser.add_argument("--transparent", action="store_true", help="Use transparent background for PNG")
     args = parser.parse_args()
     run(args)

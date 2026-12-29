@@ -89,6 +89,17 @@ THEMES: dict[str, dict[str, Any]] = {
         "accent": "#38BDF8",
         "highlight": "#FBBF24",
     },
+    "tikz": {
+        "bg": "#FFFFFF",
+        "axes_bg": "#FFFFFF",
+        "text": "#111111",
+        "muted": "#374151",
+        "grid": "#D1D5DB",
+        "spine": "#111111",
+        "colors": ["#111111", "#1E3A5F", "#8B1E1E", "#2F5D50", "#525252", "#4B5563", "#737373"],
+        "accent": "#111111",
+        "highlight": "#1E3A5F",
+    },
 }
 
 # Target publication / document canvas sizes in inches (width, height)
@@ -146,6 +157,23 @@ MARKERS: list[str] = [
 _ACTIVE_THEME: dict[str, Any] = dict(THEMES["academic"])
 _ACTIVE_STYLE_NAME: str = "academic"
 _BW_SAFE: bool = False
+
+
+def _detect_serif_cjk_fonts() -> list[str]:
+    installed = {f.name for f in fm.fontManager.ttflist}
+    preferred = [
+        "SimSun",
+        "Songti SC",
+        "Noto Serif CJK SC",
+        "Source Han Serif CN",
+        "STSong",
+        "FangSong",
+        "Times New Roman",
+        "Microsoft YaHei",
+        "DejaVu Serif",
+    ]
+    available = [name for name in preferred if name in installed]
+    return available or ["DejaVu Serif"]
 
 
 def _detect_cjk_fonts() -> list[str]:
@@ -266,12 +294,19 @@ def apply_theme(
         patch_edge = "none"
         patch_lw = 0.0
 
+    is_tikz = (style == "tikz")
+    if is_tikz and not _BW_SAFE:
+        prop_cycle = mpl.cycler(color=theme["colors"]) + mpl.cycler(linestyle=LINESTYLES)
+        patch_edge = "#111111"
+        patch_lw = 0.75
+
     _ACTIVE_THEME = theme
 
-    fonts = _detect_cjk_fonts()
+    fonts = _detect_serif_cjk_fonts() if is_tikz else _detect_cjk_fonts()
     mpl.rcParams.update({
-        "font.family": "sans-serif",
-        "font.sans-serif": fonts,
+        "font.family": "serif" if is_tikz else "sans-serif",
+        "font.serif": fonts if is_tikz else mpl.rcParams.get("font.serif", ["DejaVu Serif"]),
+        "font.sans-serif": fonts if not is_tikz else _detect_cjk_fonts(),
         "axes.unicode_minus": False,
         "figure.facecolor": theme["bg"],
         "axes.facecolor": theme["axes_bg"],
@@ -279,33 +314,39 @@ def apply_theme(
         "savefig.edgecolor": theme["bg"],
         "text.color": theme["text"],
         "axes.labelcolor": theme["text"],
-        "xtick.color": theme["muted"],
-        "ytick.color": theme["muted"],
+        "xtick.color": theme["text"] if is_tikz else theme["muted"],
+        "ytick.color": theme["text"] if is_tikz else theme["muted"],
+        "xtick.direction": "in" if is_tikz else "out",
+        "ytick.direction": "in" if is_tikz else "out",
+        "xtick.top": is_tikz,
+        "ytick.right": is_tikz,
         "axes.edgecolor": theme["spine"],
-        "axes.linewidth": 0.9,
-        "axes.spines.top": False,
-        "axes.spines.right": False,
+        "axes.linewidth": 0.85 if is_tikz else 0.9,
+        "axes.spines.top": is_tikz,
+        "axes.spines.right": is_tikz,
         "axes.grid": True,
-        "axes.grid.axis": "y",
+        "axes.grid.axis": "both" if is_tikz else "y",
         "axes.axisbelow": True,
         "grid.color": theme["grid"],
-        "grid.linestyle": "--",
-        "grid.linewidth": 0.7,
-        "grid.alpha": 0.65,
+        "grid.linestyle": ":" if is_tikz else "--",
+        "grid.linewidth": 0.6 if is_tikz else 0.7,
+        "grid.alpha": 0.45 if is_tikz else 0.65,
         "axes.prop_cycle": prop_cycle,
         "font.size": 10.5 * font_scale,
-        "axes.titlesize": 13.0 * font_scale,
+        "axes.titlesize": 12.2 * font_scale if is_tikz else 13.0 * font_scale,
         "axes.titleweight": "bold",
         "axes.labelsize": 10.5 * font_scale,
-        "axes.labelweight": "medium",
+        "axes.labelweight": "normal" if is_tikz else "medium",
         "xtick.labelsize": 9.5 * font_scale,
         "ytick.labelsize": 9.5 * font_scale,
-        "legend.fontsize": 9.2 * font_scale,
-        "legend.frameon": False,
+        "legend.fontsize": 9.0 * font_scale,
+        "legend.frameon": is_tikz,
+        "legend.edgecolor": "#111111" if is_tikz else "inherit",
+        "legend.fancybox": False if is_tikz else True,
         "figure.dpi": 150,
         "savefig.dpi": 300,
-        "lines.linewidth": 2.1,
-        "lines.markersize": 6.0,
+        "lines.linewidth": 1.6 if is_tikz else 2.1,
+        "lines.markersize": 5.5 if is_tikz else 6.0,
         "patch.edgecolor": patch_edge,
         "patch.linewidth": patch_lw,
         "hatch.color": "#222222",
@@ -346,17 +387,36 @@ def style_axes(
 ):
     """Apply clean editorial title/subtitle hierarchy and subtle grid styling."""
     t = _ACTIVE_THEME
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    ax.spines["left"].set_color(t["spine"])
-    ax.spines["bottom"].set_color(t["spine"])
-    ax.tick_params(axis="both", length=3.5, width=0.8, colors=t["muted"])
+    is_tikz = (_ACTIVE_STYLE_NAME == "tikz")
+    ax.spines["top"].set_visible(is_tikz)
+    ax.spines["right"].set_visible(is_tikz)
+    for sp in ("left", "bottom", "top", "right"):
+        ax.spines[sp].set_color(t["spine"])
+        if is_tikz:
+            ax.spines[sp].set_linewidth(0.85)
+    ax.tick_params(
+        axis="both",
+        direction="in" if is_tikz else "out",
+        top=is_tikz,
+        right=is_tikz,
+        length=4.0 if is_tikz else 3.5,
+        width=0.8,
+        colors=t["text"] if is_tikz else t["muted"],
+    )
 
     if grid_axis:
-        ax.grid(True, axis=grid_axis, linestyle="--", linewidth=0.7, color=t["grid"], alpha=0.65)
-        if grid_axis == "y":
+        eff_axis = "both" if (is_tikz and grid_axis == "y") else grid_axis
+        ax.grid(
+            True,
+            axis=eff_axis,
+            linestyle=":" if is_tikz else "--",
+            linewidth=0.6 if is_tikz else 0.7,
+            color=t["grid"],
+            alpha=0.45 if is_tikz else 0.65,
+        )
+        if eff_axis == "y":
             ax.grid(False, axis="x")
-        elif grid_axis == "x":
+        elif eff_axis == "x":
             ax.grid(False, axis="y")
     else:
         ax.grid(False)

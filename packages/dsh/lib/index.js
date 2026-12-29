@@ -1,33 +1,36 @@
 /**
  * @module dsh-visual-studio
- * Pre-built ESM entry for DeepSeek Harness (Cordis) runtime plugin.
+ * Zero-dependency ESM entry for DeepSeek Harness (Cordis) runtime plugin.
  */
 import { execFile } from 'node:child_process';
 import { existsSync, readdirSync, writeFileSync, unlinkSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { defineTool } from '@deepseek-ai/dsh-tools';
 
 const execFileAsync = promisify(execFile);
 const PKG_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SKILL_DIR = join(PKG_ROOT, 'skills', 'visual-craft');
+const SKILL_DIR_POSIX = SKILL_DIR.replaceAll('\\', '/');
 const SCRIPTS_DIR = join(SKILL_DIR, 'scripts');
+const BUNDLED_SKILL_RANK = 600;
+const PROVIDER_NAME = 'visual-studio';
 
 export const name = 'dsh-visual-studio';
-export const inject = ['tools'];
+export const inject = ['tools', 'skills'];
 
-const textOutput = {
-  schema: {
-    type: 'object',
-    additionalProperties: false,
-    properties: {
-      content: { type: 'string', required: true, description: 'Human-readable tool output or JSON report.' },
-    },
+const OUTPUT_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    content: { type: 'string', description: 'Tool execution output or JSON report.' },
   },
-  render: (_args, value) => [{ type: 'text', text: value.content }],
+  required: ['content'],
 };
+
+const renderTextOutput = (_args, value) => [{ type: 'text', text: value?.content ?? '' }];
 
 async function runPython(pythonCmd, scriptName, args, timeoutMs) {
   const scriptPath = join(SCRIPTS_DIR, scriptName);
@@ -44,49 +47,124 @@ async function runPython(pythonCmd, scriptName, args, timeoutMs) {
   return err ? `${out}\n[stderr]\n${err}`.trim() : out;
 }
 
+async function loadBundledSkill() {
+  const skillMdPath = join(SKILL_DIR, 'SKILL.md');
+  const raw = await readFile(skillMdPath, 'utf-8');
+  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  const body = (match ? match[2] : raw)
+    .replaceAll('<SKILL_DIR>', SKILL_DIR_POSIX)
+    .replaceAll('${SKILL_DIR}', SKILL_DIR_POSIX);
+  const description =
+    '顶刊级架构图、流程图、课程设计/论文配图与学术实验数据可视化引擎（Visual Studio v3.1）：6 套 75/18/7 克制配色模板、42 枚线性 SVG 图标、DOM 自动连线、3x PNG/单页 PDF 渲染与 6 项 QA、8 大顶刊数据图配方及 .drawio 生成器。';
+
+  return {
+    name: 'visual-craft',
+    description,
+    whenToUse:
+      'Use whenever drawing, redesigning, or polishing architecture diagrams, flowcharts, roadmaps, spatial layouts, protocol frames, academic plots, or Draw.io files.',
+    metadata: { version: '3.1.0', plugin: 'dsh-visual-studio' },
+    resourceBase: SKILL_DIR_POSIX,
+    locator: skillMdPath.replaceAll('\\', '/'),
+    path: skillMdPath.replaceAll('\\', '/'),
+    content: body,
+  };
+}
+
+function createSkillProvider(providerName, rank) {
+  let cached = null;
+  async function ensureLoaded() {
+    if (!cached) cached = await loadBundledSkill();
+    return cached;
+  }
+  return {
+    name: providerName,
+    async list() {
+      const row = await ensureLoaded();
+      return [
+        {
+          name: row.name,
+          description: row.description,
+          invocation: { modelInvocable: true, userInvocable: true },
+          provider: providerName,
+          source: 'bundled',
+          resourceBase: row.resourceBase,
+          rank,
+          locator: row.locator,
+          metadata: row.metadata,
+        },
+      ];
+    },
+    async get(candidate) {
+      const wanted = typeof candidate === 'string' ? candidate : candidate?.name || 'visual-craft';
+      const row = await ensureLoaded();
+      if (wanted !== row.name) return undefined;
+      return {
+        name: row.name,
+        description: row.description,
+        whenToUse: row.whenToUse,
+        metadata: row.metadata,
+        invocation: { modelInvocable: true, userInvocable: true },
+        provider: providerName,
+        source: 'bundled',
+        resourceBase: row.resourceBase,
+        content: row.content,
+        path: row.path,
+      };
+    },
+  };
+}
+
 export function apply(ctx, config = {}) {
   const pythonCmd = config.pythonPath || (process.platform === 'win32' ? 'python' : 'python3');
   const timeoutMs = config.timeoutMs ?? 120_000;
 
-  ctx.tools.register(
-    defineTool({
+  if (config.tools !== false && ctx.tools) {
+    ctx.tools.register({
       name: 'visual_doctor',
-      description: 'Check Visual Studio v3.1 runtime environment (Python, Playwright, Chrome/Edge/Chromium, Matplotlib, PyMuPDF, and CJK fonts).',
+      description:
+        'Check Visual Studio v3.1 runtime environment (Python, Playwright, Chrome/Edge/Chromium, Matplotlib, PyMuPDF, and CJK fonts).',
       parameters: {
-        json: { type: 'boolean', description: 'Return machine-readable JSON output (default true).' },
+        type: 'object',
+        properties: {
+          json: { type: 'boolean', description: 'Return machine-readable JSON output (default true).' },
+        },
       },
-      output: textOutput,
-      execute: async (args) => {
+      timeoutMs,
+      output: { schema: OUTPUT_SCHEMA, render: renderTextOutput },
+      execute: async (args = {}) => {
         const flags = args.json === false ? [] : ['--json'];
         return { content: await runPython(pythonCmd, 'doctor.py', flags, timeoutMs) };
       },
       isConcurrencySafe: () => true,
-    })
-  );
+    });
 
-  ctx.tools.register(
-    defineTool({
+    ctx.tools.register({
       name: 'visual_list_assets',
-      description: 'Return exact absolute paths to bundled Visual Studio v3.1 templates (6 archetypes), SVG icon catalog (42 icons), design tokens, and Python/JS scripts.',
-      parameters: {},
-      output: textOutput,
+      description:
+        'Return exact absolute paths to bundled Visual Studio v3.1 templates (6 archetypes), SVG icon catalog (42 icons), design tokens, and Python/JS scripts.',
+      parameters: { type: 'object', properties: {} },
+      timeoutMs: 30_000,
+      output: { schema: OUTPUT_SCHEMA, render: renderTextOutput },
       execute: async () => {
         const templatesDir = join(SKILL_DIR, 'templates');
         const templates = existsSync(templatesDir)
-          ? readdirSync(templatesDir).filter((f) => f.endsWith('.html')).sort().map((f) => join(templatesDir, f))
+          ? readdirSync(templatesDir)
+              .filter((f) => f.endsWith('.html'))
+              .sort()
+              .map((f) => join(templatesDir, f).replaceAll('\\', '/'))
           : [];
         const payload = {
-          skill_dir: SKILL_DIR,
-          skill_md: join(SKILL_DIR, 'SKILL.md'),
-          design_tokens: join(SKILL_DIR, 'references', 'design_tokens.md'),
-          svg_icons: join(SKILL_DIR, 'references', 'svg_icons.md'),
+          skill_dir: SKILL_DIR_POSIX,
+          skill_md: join(SKILL_DIR, 'SKILL.md').replaceAll('\\', '/'),
+          design_tokens: join(SKILL_DIR, 'references', 'design_tokens.md').replaceAll('\\', '/'),
+          svg_icons: join(SKILL_DIR, 'references', 'svg_icons.md').replaceAll('\\', '/'),
           scripts: {
-            render_visual: join(SCRIPTS_DIR, 'render_visual.py'),
-            svg_connectors: join(SCRIPTS_DIR, 'svg_connectors.js'),
-            plot_theme: join(SCRIPTS_DIR, 'plot_theme.py'),
-            chart_recipes: join(SCRIPTS_DIR, 'chart_recipes.py'),
-            build_drawio: join(SCRIPTS_DIR, 'build_drawio.py'),
-            doctor: join(SCRIPTS_DIR, 'doctor.py'),
+            render_visual: join(SCRIPTS_DIR, 'render_visual.py').replaceAll('\\', '/'),
+            svg_connectors: join(SCRIPTS_DIR, 'svg_connectors.js').replaceAll('\\', '/'),
+            plot_theme: join(SCRIPTS_DIR, 'plot_theme.py').replaceAll('\\', '/'),
+            chart_recipes: join(SCRIPTS_DIR, 'chart_recipes.py').replaceAll('\\', '/'),
+            build_drawio: join(SCRIPTS_DIR, 'build_drawio.py').replaceAll('\\', '/'),
+            doctor: join(SCRIPTS_DIR, 'doctor.py').replaceAll('\\', '/'),
           },
           templates,
           chart_recipes: [
@@ -103,30 +181,33 @@ export function apply(ctx, config = {}) {
         return { content: JSON.stringify(payload, null, 2) };
       },
       isConcurrencySafe: () => true,
-    })
-  );
+    });
 
-  ctx.tools.register(
-    defineTool({
+    ctx.tools.register({
       name: 'visual_render_html',
-      description: 'Render HTML or SVG diagram(s) via Playwright headless Chrome/Edge into high-DPI PNG, exact 1-page vector PDF, and 6-point QA_REPORT (overflow, outside, overlap, tiny font, rainbow hue warning, broken images).',
+      description:
+        'Render HTML or SVG diagram(s) via Playwright headless Chrome/Edge into high-DPI PNG, exact 1-page vector PDF, and 6-point QA_REPORT (overflow, outside, overlap, tiny font, rainbow hue warning, broken images).',
       parameters: {
-        input: { type: 'string', description: 'Single input .html or .svg file path (mutually exclusive with batch).' },
-        output: { type: 'string', description: 'Single output .png file path (required when input is set).' },
-        batch: { type: 'string', description: 'Directory or glob pattern for multi-figure single-browser batch rendering.' },
-        out_dir: { type: 'string', description: 'Output directory for batch mode.' },
-        preset: {
-          type: 'string',
-          enum: ['auto', 'word-full', 'word-half', 'ppt-16x9', 'ieee-single', 'ieee-double', 'poster'],
-          description: 'Target medium sizing preset (default word-full).',
+        type: 'object',
+        properties: {
+          input: { type: 'string', description: 'Single input .html or .svg file path.' },
+          output: { type: 'string', description: 'Single output .png file path.' },
+          batch: { type: 'string', description: 'Directory or glob for single-browser batch rendering.' },
+          out_dir: { type: 'string', description: 'Output directory for batch mode.' },
+          preset: {
+            type: 'string',
+            enum: ['auto', 'word-full', 'word-half', 'ppt-16x9', 'ieee-single', 'ieee-double', 'poster'],
+            description: 'Target medium sizing preset (default word-full).',
+          },
+          selector: { type: 'string', description: 'CSS selector for diagram container (default #canvas).' },
+          pdf: { type: 'boolean', description: 'Export exact 1-page metadata-clean vector PDF alongside PNG.' },
+          extract_svg: { type: 'boolean', description: 'Extract primary standalone <svg> to .svg file.' },
+          bundle_images: { type: 'boolean', description: 'Inline local file:// images as base64.' },
+          transparent: { type: 'boolean', description: 'Render PNG with transparent background.' },
         },
-        selector: { type: 'string', description: 'CSS selector for main diagram container (default #canvas).' },
-        pdf: { type: 'boolean', description: 'Export exact 1-page metadata-clean vector PDF alongside PNG.' },
-        extract_svg: { type: 'boolean', description: 'Also extract primary standalone <svg> to .svg file.' },
-        bundle_images: { type: 'boolean', description: 'Inline local file:// images as base64 before rendering.' },
-        transparent: { type: 'boolean', description: 'Render PNG with transparent background.' },
       },
-      output: textOutput,
+      timeoutMs,
+      output: { schema: OUTPUT_SCHEMA, render: renderTextOutput },
       execute: async (args) => {
         const cli = [];
         if (args.batch) {
@@ -147,25 +228,29 @@ export function apply(ctx, config = {}) {
         return { content: await runPython(pythonCmd, 'render_visual.py', cli, timeoutMs) };
       },
       isConcurrencySafe: () => true,
-    })
-  );
+    });
 
-  ctx.tools.register(
-    defineTool({
+    ctx.tools.register({
       name: 'visual_build_drawio',
-      description: 'Generate an editable restrained-palette Microsoft-YaHei .drawio (mxGraph XML) diagram from a JSON spec file or inline JSON string.',
+      description:
+        'Generate an editable restrained-palette Microsoft-YaHei .drawio (mxGraph XML) diagram from a JSON spec file or inline JSON string.',
       parameters: {
-        output: { type: 'string', required: true, description: 'Destination .drawio file path.' },
-        input_json_path: { type: 'string', description: 'Path to JSON spec file (lanes, nodes, edges).' },
-        spec_json: { type: 'string', description: 'Inline JSON spec string (alternative to input_json_path).' },
-        theme: {
-          type: 'string',
-          enum: ['academic-blueprint', 'editorial-swiss', 'soft-bento', 'warm-paper', 'tech-slate-dark'],
-          description: 'Restrained visual theme override.',
+        type: 'object',
+        properties: {
+          output: { type: 'string', description: 'Destination .drawio file path.' },
+          input_json_path: { type: 'string', description: 'Path to JSON spec file (lanes, nodes, edges).' },
+          spec_json: { type: 'string', description: 'Inline JSON spec string.' },
+          theme: {
+            type: 'string',
+            enum: ['academic-blueprint', 'editorial-swiss', 'soft-bento', 'warm-paper', 'tech-slate-dark'],
+            description: 'Restrained visual theme override.',
+          },
+          demo: { type: 'boolean', description: 'Generate built-in demo .drawio when no spec is supplied.' },
         },
-        demo: { type: 'boolean', description: 'Generate built-in demo .drawio when no spec is supplied.' },
+        required: ['output'],
       },
-      output: textOutput,
+      timeoutMs,
+      output: { schema: OUTPUT_SCHEMA, render: renderTextOutput },
       execute: async (args) => {
         const cli = ['--output', args.output];
         let tmpPath = null;
@@ -190,6 +275,13 @@ export function apply(ctx, config = {}) {
         }
       },
       isConcurrencySafe: () => true,
-    })
-  );
+    });
+  }
+
+  if (config.skill !== false && ctx.skills && typeof ctx.skills.registerProvider === 'function') {
+    const providerName =
+      typeof config.providerName === 'string' && config.providerName !== '' ? config.providerName : PROVIDER_NAME;
+    const rank = Number.isInteger(config.rank) && config.rank > 0 ? config.rank : BUNDLED_SKILL_RANK;
+    ctx.skills.registerProvider(() => createSkillProvider(providerName, rank));
+  }
 }

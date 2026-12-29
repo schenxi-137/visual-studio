@@ -1,0 +1,12 @@
+{
+  "name": "visual-studio",
+  "displayName": "Visual Studio 作图引擎",
+  "version": "3.1.0",
+  "description": "Publication-grade diagramming and academic visualization suite for Antigravity: 6 restrained 75/18/7 HTML archetype templates, 42 inline SVG icons, DOM auto-anchor connectors, cross-platform Playwright 3x PNG + exact 1-page PDF batch renderer with 6-point QA, 8 Matplotlib publication chart recipes with B&W print safety, hybrid AI-base + SVG callout pipeline, and JSON-to-.drawio export.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "基于全景微轨+核心显微解剖模板画一张系统全流程架构图，按 Word 通栏输出 3x PNG 与精确单页矢量 PDF",
+    "用顶刊学术风格绘制消融对比柱图（带误差线与显著性括号）及收敛曲线，开启黑白打印安全模式",
+    "生成严格无文字的 3D 等轴测空间底图并叠加高清矢量中文引线标注，同时输出可编辑 .drawio 源文件"
+  ]
+}

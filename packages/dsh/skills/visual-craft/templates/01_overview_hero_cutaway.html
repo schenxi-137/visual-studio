@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="academic-blueprint">
+<head>
+<meta charset="utf-8" />
+<title>01 · 全景微轨 + 居中核心显微解剖 + 底部信号总线</title>
+<style>
+  :root[data-theme="academic-blueprint"] {
+    --bg: #FFFFFF;
+    --grid-dot: rgba(15, 76, 129, 0.085);
+    --surface: #F8FAFC;
+    --surface-muted: #F1F5F9;
+    --card: #FFFFFF;
+    --card-border: #CBD5E1;
+    --card-border-subtle: #E2E8F0;
+    --text: #0F172A;
+    --text-secondary: #334155;
+    --muted: #64748B;
+    --primary: #0F4C81;
+    --primary-mid: #1D6FA5;
+    --primary-soft: #EFF6FF;
+    --primary-border: #93C5FD;
+    --accent: #DC2626;
+    --accent-soft: #FEF2F2;
+    --accent-border: #FCA5A5;
+    --line: #94A3B8;
+    --shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.06);
+    --shadow-hero: 0 14px 32px -10px rgba(15, 76, 129, 0.16), 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #canvas {
+    width: 1120px;
+    position: relative;
+    padding: 26px 32px 26px;
+    background-color: var(--bg);
+    background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--card-border-subtle);
+    margin-bottom: 20px;
+    position: relative;
+    z-index: 2;
+  }
+  .kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--primary);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .legend {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* Top Macro Track */
+  .section-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    margin-bottom: 10px;
+    position: relative;
+    z-index: 2;
+  }
+  .macro-track {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 28px;
+    position: relative;
+    z-index: 2;
+  }
+  .card {
+    background: var(--card);
+    border: 1.3px solid var(--card-border);
+    border-radius: 10px;
+    padding: 13px 14px;
+    box-shadow: var(--shadow);
+    position: relative;
+  }
+  .card.is-hero-src {
+    background: var(--primary-soft);
+    border: 1.8px solid var(--primary);
+    box-shadow: var(--shadow-hero);
+  }
+  .card-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .icon-box {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-muted);
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+  .icon-box.primary {
+    background: var(--primary);
+    color: #FFFFFF;
+  }
+  .icon-box.accent {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid var(--accent-border);
+  }
+  .step-num {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--muted);
+    font-family: "Consolas", "Segoe UI", monospace;
+  }
+  .card.is-hero-src .step-num {
+    color: var(--primary);
+  }
+  .card-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.25;
+  }
+  .card-desc {
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 9px;
+  }
+  .pill {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: var(--surface-muted);
+    color: var(--text-secondary);
+    border: 1px solid var(--card-border-subtle);
+  }
+  .pill.primary {
+    background: #FFFFFF;
+    color: var(--primary);
+    border-color: var(--primary-border);
+  }
+  .pill.accent {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent-border);
+  }
+
+  /* Spacer for Zoom Funnel */
+  .funnel-gap {
+    height: 44px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Hero Cutaway Expanded Panel */
+  .hero-panel {
+    background: var(--card);
+    border: 1.8px solid var(--primary);
+    border-radius: 14px;
+    padding: 18px 20px 18px;
+    box-shadow: var(--shadow-hero);
+    position: relative;
+    z-index: 2;
+  }
+  .hero-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px dashed var(--primary-border);
+  }
+  .hero-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .hero-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: var(--primary);
+    color: #FFFFFF;
+    letter-spacing: 0.04em;
+  }
+  .hero-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--primary);
+  }
+  .hero-meta {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: "Consolas", "Microsoft YaHei", monospace;
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr 1fr;
+    gap: 22px;
+    align-items: stretch;
+  }
+  .sub-card {
+    background: var(--surface);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .sub-card.alert-focus {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+  }
+  .sub-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .sub-head-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sub-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .sub-card.alert-focus .sub-title {
+    color: var(--accent);
+  }
+  .micro-fig {
+    margin-top: 10px;
+    background: #FFFFFF;
+    border: 1px solid var(--card-border-subtle);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .micro-caption {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .kv-list {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .kv-list li {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    padding: 4px 8px;
+    background: #FFFFFF;
+    border-radius: 6px;
+    border: 1px solid var(--card-border-subtle);
+  }
+  .kv-val {
+    font-weight: 700;
+    color: var(--primary);
+    font-family: "Consolas", "Microsoft YaHei", monospace;
+  }
+  .sub-card.alert-focus .kv-val {
+    color: var(--accent);
+  }
+
+  /* Bottom Signal Bus */
+  .bus-gap {
+    height: 30px;
+  }
+  .signal-bus {
+    background: var(--surface-muted);
+    border: 1.3px solid var(--card-border);
+    border-radius: 10px;
+    padding: 11px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    z-index: 2;
+  }
+  .bus-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .bus-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .bus-specs {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .bus-chip {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 6px;
+    background: #FFFFFF;
+    border: 1px solid var(--card-border);
+    color: var(--text-secondary);
+    font-family: "Consolas", "Microsoft YaHei", monospace;
+  }
+  .bus-chip.primary {
+    border-color: var(--primary-border);
+    color: var(--primary);
+    background: var(--primary-soft);
+  }
+
+  /* Overlay SVG layer (underlay funnel + overlay connectors) */
+  #links-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+  }
+</style>
+</head>
+<body>
+<div id="canvas">
+  <svg id="links-layer"></svg>
+
+  <header class="header">
+    <div>
+      <div class="kicker">ARCHETYPE 01 · MACRO TRACK + HERO CUTAWAY + SIGNAL BUS</div>
+      <h1 class="title">医药冷链端边云智能温控系统全景与边缘内核解剖</h1>
+      <p class="subtitle">上层呈现端到端宏观业务微轨，中层聚焦展开核心边缘自治终端内部机理，底层贯穿双模通信与持久化信号总线</p>
+    </div>
+    <div class="legend">
+      <span class="legend-item"><i class="dot" style="background: var(--line);"></i>常规数据流</span>
+      <span class="legend-item"><i class="dot" style="background: var(--primary);"></i>核心自治链路</span>
+      <span class="legend-item"><i class="dot" style="background: var(--accent);"></i>越界联锁告警</span>
+    </div>
+  </header>
+
+  <div class="section-tag">01 · 端到端宏观微轨（MACRO PIPELINE）</div>
+  <section class="macro-track">
+    <div class="card" id="m-sense" data-node="m-sense">
+      <div class="card-top">
+        <div class="icon-box">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.3V5.5a2.5 2.5 0 0 0-5 0v8.8a4 4 0 1 0 5 0Z"/><path d="M11.5 11v5.5"/><circle cx="11.5" cy="17.5" r="1.3" fill="currentColor"/><path d="M16.5 7h2.5M16.5 10.5h2"/></svg>
+        </div>
+        <div>
+          <div class="step-num">STAGE 01</div>
+          <div class="card-title">多点感知采集</div>
+        </div>
+      </div>
+      <p class="card-desc">箱内 4 点 PT100 探头、门磁开关与三轴震动传感器同步采样。</p>
+      <div class="pill-row">
+        <span class="pill">±0.1°C 精度</span>
+        <span class="pill">1 Hz</span>
+      </div>
+    </div>
+
+    <div class="card is-hero-src" id="m-edge" data-node="m-edge">
+      <div class="card-top">
+        <div class="icon-box primary">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="8" rx="2"/><path d="M7 11V6.5M17 11V6.5M7 15h3M14 15h3"/><circle cx="7" cy="5.5" r="1" fill="currentColor"/><circle cx="17" cy="5.5" r="1" fill="currentColor"/></svg>
+        </div>
+        <div>
+          <div class="step-num">STAGE 02 · CORE FOCUS</div>
+          <div class="card-title">边缘智能自治终端</div>
+        </div>
+      </div>
+      <p class="card-desc">负责多源滤波融合、断网本地自治决策与国密安全加密上报。</p>
+      <div class="pill-row">
+        <span class="pill primary">下方展开解剖</span>
+        <span class="pill primary">零丢包</span>
+      </div>
+    </div>
+
+    <div class="card" id="m-cloud" data-node="m-cloud">
+      <div class="card-top">
+        <div class="icon-box">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H7a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.2 8.5a4 4 0 0 1-.7 10.5Z"/></svg>
+        </div>
+        <div>
+          <div class="step-num">STAGE 03</div>
+          <div class="card-title">云端预测调控中心</div>
+        </div>
+      </div>
+      <p class="card-desc">融合气象与路况数据运行 MPC 预冷策略，归档全生命周期时序库。</p>
+      <div class="pill-row">
+        <span class="pill">TDengine</span>
+        <span class="pill">MPC 策略</span>
+      </div>
+    </div>
+
+    <div class="card" id="m-app" data-node="m-app">
+      <div class="card-top">
+        <div class="icon-box">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8.5L19 8v12.5H6v-17Z"/><path d="M14.5 3.5V8H19M9 12h6M9 15.8h4.5"/></svg>
+        </div>
+        <div>
+          <div class="step-num">STAGE 04</div>
+          <div class="card-title">GSP 合规追溯端</div>
+        </div>
+      </div>
+      <p class="card-desc">面向药监与医疗机构提供在途看板、异常工单闭环与签章台账。</p>
+      <div class="pill-row">
+        <span class="pill">不可篡改</span>
+        <span class="pill">一键审计</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="funnel-gap"></div>
+
+  <section class="hero-panel" id="hero-box">
+    <div class="hero-header">
+      <div class="hero-title-wrap">
+        <span class="hero-badge">MICRO CUTAWAY · 显微解剖</span>
+        <span class="hero-title">边缘智能自治终端内部处理流水线（STM32H7 + Linux Edge）</span>
+      </div>
+      <span class="hero-meta">端侧延迟 &lt; 15 ms · 断网续航 72 h</span>
+    </div>
+
+    <div class="hero-grid">
+      <!-- Module A with embedded Kalman waveform micro-schematic -->
+      <div class="sub-card" id="h-filter" data-node="h-filter">
+        <div>
+          <div class="sub-head">
+            <div class="sub-head-left">
+              <div class="icon-box primary" style="width:28px;height:28px;">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3.5l2.2-6 3.6 12 2.4-6H21"/></svg>
+              </div>
+              <span class="sub-title">A · 自适应卡尔曼滤波融合</span>
+            </div>
+            <span class="pill primary">SNR +14 dB</span>
+          </div>
+          <p class="card-desc">剔除压缩机启停与颠簸尖峰噪声，加权融合 4 路温湿度探头输出真实箱体热状态。</p>
+        </div>
+        <div class="micro-fig">
+          <div class="micro-caption">
+            <span>原始噪声 vs 融合估计（2–8°C 安全带）</span>
+            <span style="color:var(--primary);font-weight:700;">稳定 4.6°C</span>
+          </div>
+          <svg viewBox="0 0 280 56" width="100%" height="56" style="display:block;">
+            <rect x="0" y="14" width="280" height="28" fill="#EFF6FF" rx="3"/>
+            <line x1="0" y1="14" x2="280" y2="14" stroke="#93C5FD" stroke-dasharray="4 3" stroke-width="1"/>
+            <line x1="0" y1="42" x2="280" y2="42" stroke="#93C5FD" stroke-dasharray="4 3" stroke-width="1"/>
+            <polyline fill="none" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="2 2"
+              points="4,32 24,18 42,39 62,12 82,35 104,24 124,44 146,20 168,36 188,16 210,33 232,22 254,38 276,26"/>
+            <path fill="none" stroke="#0F4C81" stroke-width="2.1" stroke-linecap="round"
+              d="M 4 29 C 35 28, 65 26, 95 27 C 135 28, 175 26, 215 27 C 245 28, 260 27, 276 27"/>
+            <circle cx="276" cy="27" r="3" fill="#0F4C81"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Module B -->
+      <div class="sub-card" id="h-store" data-node="h-store">
+        <div>
+          <div class="sub-head">
+            <div class="sub-head-left">
+              <div class="icon-box" style="width:28px;height:28px;">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8v-13"/><path d="M4.5 12c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8"/></svg>
+              </div>
+              <span class="sub-title">B · 断网缓存与断点续传</span>
+            </div>
+            <span class="pill">WAL 持久化</span>
+          </div>
+          <p class="card-desc">隧道/偏远路段无信号时自动转入本地环形缓存，网络恢复后按时间戳有序重传。</p>
+        </div>
+        <ul class="kv-list">
+          <li><span>本地存储引擎</span><span class="kv-val">SQLite WAL</span></li>
+          <li><span>连续离线缓存容量</span><span class="kv-val">72 小时</span></li>
+          <li><span>加密上报校验</span><span class="kv-val">SM4 + CRC16</span></li>
+        </ul>
+      </div>
+
+      <!-- Module C (Accent focus) -->
+      <div class="sub-card alert-focus" id="h-alarm" data-node="h-alarm">
+        <div>
+          <div class="sub-head">
+            <div class="sub-head-left">
+              <div class="icon-box accent" style="width:28px;height:28px;">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 16.5h11l-1.4-2.2V10a4.1 4.1 0 0 0-8.2 0v4.3l-1.4 2.2Z"/><path d="M10 19a2.2 2.2 0 0 0 4 0"/></svg>
+              </div>
+              <span class="sub-title">C · 越界分级告警与联锁</span>
+            </div>
+            <span class="pill accent">硬实时闭环</span>
+          </div>
+          <p class="card-desc">一旦预测 10 分钟后逼近 2°C / 8°C 红线，立即触发本地蜂鸣并强启备用制冷继电器。</p>
+        </div>
+        <ul class="kv-list">
+          <li><span>一级预警阈值</span><span class="kv-val">&lt; 2.8°C / &gt; 7.2°C</span></li>
+          <li><span>二级硬联锁响应</span><span class="kv-val">&lt; 200 ms</span></li>
+          <li><span>多通道告警推送</span><span class="kv-val">声光 + 4G 短信</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="bus-gap"></div>
+
+  <footer class="signal-bus" id="signal-bus">
+    <div class="bus-left">
+      <div class="icon-box" style="width:28px;height:28px;background:#FFFFFF;border:1px solid var(--card-border);">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><circle cx="7" cy="6" r="2"/><circle cx="17" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 8v4M17 8v4M12 12v4"/></svg>
+      </div>
+      <span class="bus-title">底层统一通信与供电信号总线（FIELD &amp; CLOUD SIGNAL BUS）</span>
+    </div>
+    <div class="bus-specs">
+      <span class="bus-chip">RS485 / Modbus-RTU</span>
+      <span class="bus-chip primary">MQTT over TLS 1.3 (4G / NB-IoT)</span>
+      <span class="bus-chip">12V 车载 + 备用锂电切换</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  function drawAll() {
+    const canvas = document.getElementById('canvas');
+    const svg = document.getElementById('links-layer');
+    const cr = canvas.getBoundingClientRect();
+    svg.setAttribute('width', cr.width);
+    svg.setAttribute('height', cr.height);
+    svg.setAttribute('viewBox', `0 0 ${cr.width} ${cr.height}`);
+
+    const NS = 'http://www.w3.org/2000/svg';
+    svg.innerHTML = `
+      <defs>
+        <marker id="arr-def" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 1 1.8 L 8.5 5 L 1 8.2 z" fill="var(--line)"/>
+        </marker>
+        <marker id="arr-pri" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 1 1.8 L 8.5 5 L 1 8.2 z" fill="var(--primary)"/>
+        </marker>
+        <marker id="arr-acc" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 1 1.8 L 8.5 5 L 1 8.2 z" fill="var(--accent)"/>
+        </marker>
+        <linearGradient id="funnel-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0F4C81" stop-opacity="0.16"/>
+          <stop offset="100%" stop-color="#0F4C81" stop-opacity="0.03"/>
+        </linearGradient>
+      </defs>`;
+
+    function rect(id) {
+      const r = document.getElementById(id).getBoundingClientRect();
+      return { left: r.left - cr.left, right: r.right - cr.left, top: r.top - cr.top, bottom: r.bottom - cr.top, width: r.width, height: r.height };
+    }
+
+    // 1. Zoom funnel from Stage 02 -> Hero Cutaway Panel
+    const src = rect('m-edge');
+    const dst = rect('hero-box');
+    const poly = document.createElementNS(NS, 'polygon');
+    poly.setAttribute('points', `${src.left + 8},${src.bottom} ${src.right - 8},${src.bottom} ${dst.right - 16},${dst.top} ${dst.left + 16},${dst.top}`);
+    poly.setAttribute('fill', 'url(#funnel-grad)');
+    svg.appendChild(poly);
+
+    [[src.left + 8, src.bottom, dst.left + 16, dst.top], [src.right - 8, src.bottom, dst.right - 16, dst.top]].forEach(([x1, y1, x2, y2]) => {
+      const ln = document.createElementNS(NS, 'line');
+      ln.setAttribute('x1', x1); ln.setAttribute('y1', y1);
+      ln.setAttribute('x2', x2); ln.setAttribute('y2', y2);
+      ln.setAttribute('stroke', 'var(--primary-border)');
+      ln.setAttribute('stroke-width', '1.3');
+      ln.setAttribute('stroke-dasharray', '5 4');
+      svg.appendChild(ln);
+    });
+
+    function connect(fromId, toId, fromSide, toSide, tone, opts = {}) {
+      const a = rect(fromId), b = rect(toId);
+      const pt = (r, side) => {
+        if (side === 'right') return { x: r.right, y: r.top + r.height / 2 };
+        if (side === 'left') return { x: r.left, y: r.top + r.height / 2 };
+        if (side === 'bottom') return { x: r.left + r.width / 2, y: r.bottom };
+        return { x: r.left + r.width / 2, y: r.top };
+      };
+      const p1 = pt(a, fromSide), p2 = pt(b, toSide);
+      const p = document.createElementNS(NS, 'path');
+      p.setAttribute('d', `M ${p1.x} ${p1.y} L ${p2.x} ${p2.y}`);
+      p.setAttribute('fill', 'none');
+      const color = tone === 'pri' ? 'var(--primary)' : tone === 'acc' ? 'var(--accent)' : 'var(--line)';
+      p.setAttribute('stroke', color);
+      p.setAttribute('stroke-width', opts.width || '1.8');
+      if (opts.dashed) p.setAttribute('stroke-dasharray', '4 3');
+      p.setAttribute('marker-end', `url(#arr-${tone})`);
+      if (opts.bidir) p.setAttribute('marker-start', `url(#arr-${tone})`);
+      svg.appendChild(p);
+    }
+
+    // 2. Macro pipeline links
+    connect('m-sense', 'm-edge', 'right', 'left', 'pri');
+    connect('m-edge', 'm-cloud', 'right', 'left', 'pri', { bidir: true });
+    connect('m-cloud', 'm-app', 'right', 'left', 'def');
+
+    // 3. Internal Hero Cutaway links
+    connect('h-filter', 'h-store', 'right', 'left', 'pri');
+    connect('h-store', 'h-alarm', 'right', 'left', 'acc', { dashed: true });
+
+    // 4. Vertical taps between Hero modules and Bottom Signal Bus
+    const bus = rect('signal-bus');
+    ['h-filter', 'h-store', 'h-alarm'].forEach((id, idx) => {
+      const r = rect(id);
+      const x = r.left + r.width / 2;
+      const tone = idx === 2 ? 'acc' : idx === 1 ? 'pri' : 'def';
+      const color = tone === 'pri' ? 'var(--primary)' : tone === 'acc' ? 'var(--accent)' : 'var(--line)';
+      const line = document.createElementNS(NS, 'path');
+      line.setAttribute('d', `M ${x} ${dst.bottom} L ${x} ${bus.top}`);
+      line.setAttribute('fill', 'none');
+      line.setAttribute('stroke', color);
+      line.setAttribute('stroke-width', '1.6');
+      if (idx === 0) line.setAttribute('stroke-dasharray', '4 3');
+      line.setAttribute('marker-start', `url(#arr-${tone})`);
+      line.setAttribute('marker-end', `url(#arr-${tone})`);
+      svg.appendChild(line);
+    });
+  }
+
+  document.fonts.ready.then(() => requestAnimationFrame(drawAll));
+})();
+</script>
+</body>
+</html>

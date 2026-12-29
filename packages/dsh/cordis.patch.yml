@@ -1,0 +1,7 @@
+- insert:
+    - id: dsh-visual-studio
+      name: dsh-visual-studio
+      # Optional config:
+      # config:
+      #   pythonPath: python
+      #   timeoutMs: 120000

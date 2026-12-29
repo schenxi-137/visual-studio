@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="soft-bento">
+<head>
+<meta charset="utf-8" />
+<title>02 · 分层堆栈架构 + 左右贯穿安全/监控双柱</title>
+<style>
+  :root[data-theme="soft-bento"] {
+    --bg: #F5F7FB;
+    --grid-dot: rgba(55, 48, 163, 0.065);
+    --surface: #FFFFFF;
+    --surface-muted: #EEF2F6;
+    --card: #FFFFFF;
+    --card-border: #CBD5E1;
+    --card-border-subtle: #E2E8F0;
+    --text: #0F172A;
+    --text-secondary: #334155;
+    --muted: #64748B;
+    --primary: #3730A3;
+    --primary-mid: #4F46E5;
+    --primary-soft: #EEF2FF;
+    --primary-border: #C7D2FE;
+    --accent: #D97706;
+    --accent-soft: #FFFBEB;
+    --accent-border: #FCD34D;
+    --line: #94A3B8;
+    --shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.06);
+    --shadow-hero: 0 12px 28px -8px rgba(55, 48, 163, 0.16);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #canvas {
+    width: 1120px;
+    position: relative;
+    padding: 26px 30px 26px;
+    background-color: var(--bg);
+    background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--card-border-subtle);
+    margin-bottom: 20px;
+    position: relative;
+    z-index: 2;
+  }
+  .kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--primary);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .meta-badge {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--primary);
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
+    padding: 5px 11px;
+    border-radius: 99px;
+  }
+
+  /* Main 3-Column Frame: Left Pillar + Center Stack + Right Pillar */
+  .arch-frame {
+    display: grid;
+    grid-template-columns: 152px 1fr 152px;
+    gap: 18px;
+    align-items: stretch;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* Side Spanning Pillars */
+  .pillar {
+    background: var(--surface);
+    border: 1.5px dashed var(--card-border);
+    border-radius: 12px;
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: var(--shadow);
+  }
+  .pillar.primary {
+    border-color: var(--primary-border);
+    background: linear-gradient(180deg, var(--primary-soft) 0%, #FFFFFF 35%);
+  }
+  .pillar.accent {
+    border-color: var(--accent-border);
+    background: linear-gradient(180deg, var(--accent-soft) 0%, #FFFFFF 35%);
+  }
+  .pillar-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 7px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--card-border-subtle);
+  }
+  .pillar-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .pillar.primary .pillar-title { color: var(--primary); }
+  .pillar.accent .pillar-title { color: var(--accent); }
+  .pillar-sub {
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .pillar-items {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 14px 0;
+    flex: 1;
+    justify-content: space-evenly;
+  }
+  .pillar-chip {
+    background: var(--surface-muted);
+    border: 1px solid var(--card-border-subtle);
+    border-radius: 8px;
+    padding: 9px 9px;
+    text-align: center;
+  }
+  .pillar-chip strong {
+    display: block;
+    font-size: 11.5px;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+  .pillar-chip span {
+    display: block;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .pillar-foot {
+    text-align: center;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 6px 8px;
+    border-radius: 7px;
+    background: var(--surface-muted);
+    color: var(--text-secondary);
+  }
+  .pillar.primary .pillar-foot { background: var(--primary-soft); color: var(--primary); }
+  .pillar.accent .pillar-foot { background: var(--accent-soft); color: var(--accent); }
+
+  /* Center Layered Stack */
+  .layers {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .layer {
+    background: var(--surface);
+    border: 1.2px solid var(--card-border);
+    border-radius: 12px;
+    padding: 13px 16px 14px;
+    box-shadow: var(--shadow);
+    position: relative;
+  }
+  .layer.is-core {
+    border: 1.6px solid var(--primary);
+    background: #FFFFFF;
+    box-shadow: var(--shadow-hero);
+  }
+  .layer-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .layer-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .layer-index {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: var(--surface-muted);
+    color: var(--text-secondary);
+    font-family: "Consolas", monospace;
+  }
+  .layer.is-core .layer-index {
+    background: var(--primary);
+    color: #FFFFFF;
+  }
+  .layer-name {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .layer.is-core .layer-name {
+    color: var(--primary);
+  }
+  .layer-proto {
+    font-size: 10.5px;
+    color: var(--muted);
+    font-family: "Consolas", "Microsoft YaHei", monospace;
+  }
+
+  .nodes-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .nodes-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 11px;
+  }
+  .node-card {
+    background: var(--surface-muted);
+    border: 1px solid var(--card-border-subtle);
+    border-radius: 8px;
+    padding: 10px 11px;
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+  }
+  .node-card.primary {
+    background: var(--primary-soft);
+    border: 1.4px solid var(--primary);
+  }
+  .node-card.accent {
+    background: var(--accent-soft);
+    border: 1.3px solid var(--accent-border);
+  }
+  .icon-sm {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: #FFFFFF;
+    color: var(--text-secondary);
+    border: 1px solid var(--card-border-subtle);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .node-card.primary .icon-sm {
+    background: var(--primary);
+    color: #FFFFFF;
+    border-color: var(--primary);
+  }
+  .node-card.accent .icon-sm {
+    background: #FFFFFF;
+    color: var(--accent);
+    border-color: var(--accent-border);
+  }
+  .node-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.3;
+  }
+  .node-card.primary .node-title { color: var(--primary); }
+  .node-card.accent .node-title { color: var(--accent); }
+  .node-sub {
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-top: 2px;
+    line-height: 1.35;
+  }
+
+  #links-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+  }
+</style>
+</head>
+<body>
+<div id="canvas">
+  <svg id="links-layer"></svg>
+
+  <header class="header">
+    <div>
+      <div class="kicker">ARCHETYPE 02 · LAYERED STACK + CROSS-CUTTING SIDE PILLARS</div>
+      <h1 class="title">云原生微服务与边缘 IoT 融合平台分层架构</h1>
+      <p class="subtitle">四层解耦堆栈配合左右贯穿纵深安全与可观测性双柱，清晰划分业务主链路与平台级治理能力</p>
+    </div>
+    <span class="meta-badge">K8s + Edge Mesh · SLA 99.95%</span>
+  </header>
+
+  <main class="arch-frame">
+    <!-- Left Cross-Cutting Pillar: Security -->
+    <aside class="pillar primary" id="pillar-sec">
+      <div class="pillar-head">
+        <div class="icon-sm" style="width:34px;height:34px;background:var(--primary);color:#FFFFFF;border:none;">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5.5c0 4.6 3 8.4 7 9.5 4-1.1 7-4.9 7-9.5V6l-7-3Z"/><path d="M9.5 12l1.8 1.8 3.5-3.8"/></svg>
+        </div>
+        <div class="pillar-title">纵深安全体系</div>
+        <div class="pillar-sub">Zero-Trust Pillar</div>
+      </div>
+      <div class="pillar-items">
+        <div class="pillar-chip"><strong>统一身份鉴权</strong><span>OAuth2 / RBAC</span></div>
+        <div class="pillar-chip"><strong>双向 TLS 加密</strong><span>mTLS / 国密 SM2</span></div>
+        <div class="pillar-chip"><strong>设备证书管理</strong><span>X.509 一机一密</span></div>
+        <div class="pillar-chip"><strong>敏感数据脱敏</strong><span>合规审计存证</span></div>
+      </div>
+      <div class="pillar-foot">全栈横向贯穿防护</div>
+    </aside>
+
+    <!-- Center 4-Layer Stack -->
+    <section class="layers">
+      <!-- Layer 1 -->
+      <div class="layer" id="layer-1">
+        <div class="layer-head">
+          <div class="layer-label">
+            <span class="layer-index">L4</span>
+            <span class="layer-name">接入与多端展现层</span>
+          </div>
+          <span class="layer-proto">HTTPS / WebSocket / OpenAPI</span>
+        </div>
+        <div class="nodes-3">
+          <div class="node-card" data-node="l4-web">
+            <div class="icon-sm"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18"/></svg></div>
+            <div><div class="node-title">Web 管控控制台</div><div class="node-sub">实时大屏与策略编排</div></div>
+          </div>
+          <div class="node-card" data-node="l4-mobile">
+            <div class="icon-sm"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 19.5a7 7 0 0 1 14 0"/></svg></div>
+            <div><div class="node-title">移动巡检端</div><div class="node-sub">告警签收与工单处置</div></div>
+          </div>
+          <div class="node-card" data-node="l4-gw">
+            <div class="icon-sm"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="5" width="6" height="14" rx="1.5"/><path d="M3 8h6M3 16h6M15 12h6"/><path d="M18.5 9.5 21 12l-2.5 2.5"/></svg></div>
+            <div><div class="node-title">API 统一网关</div><div class="node-sub">限流熔断 / 灰度路由</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Layer 2 (Core Business Layer) -->
+      <div class="layer is-core" id="layer-2">
+        <div class="layer-head">
+          <div class="layer-label">
+            <span class="layer-index">L3 · CORE</span>
+            <span class="layer-name">领域微服务与智能决策层</span>
+          </div>
+          <span class="layer-proto">gRPC / Service Mesh · 无状态弹性扩缩</span>
+        </div>
+        <div class="nodes-4">
+          <div class="node-card" data-node="l3-twin">
+            <div class="icon-sm"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></div>
+            <div><div class="node-title">数字孪生服务</div><div class="node-sub">影子状态同步</div></div>
+          </div>
+          <div class="node-card primary" data-node="l3-ai">
+            <div class="icon-sm"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 13.8 8.2 19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/></svg></div>
+            <div><div class="node-title">规则与推理引擎</div><div class="node-sub">异常预测 + 策略下发</div></div>
+          </div>
+          <div class="node-card" data-node="l3-ota">
+            <div class="icon-sm"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="6" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="9" r="2"/><path d="M7 8v8M17 11a5 5 0 0 1-5 5H9"/></svg></div>
+            <div><div class="node-title">OTA 固件编排</div><div class="node-sub">差分升级 / 失败回滚</div></div>
+          </div>
+          <div class="node-card accent" data-node="l3-alert">
+            <div class="icon-sm"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 16.5h11l-1.4-2.2V10a4.1 4.1 0 0 0-8.2 0v4.3l-1.4 2.2Z"/><path d="M10 19a2.2 2.2 0 0 0 4 0"/></svg></div>
+            <div><div class="node-title">分级告警中心</div><div class="node-sub">去重收敛 / 升级派单</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Layer 3 -->
+      <div class="layer" id="layer-3">
+        <div class="layer-head">
+          <div class="layer-label">
+            <span class="layer-index">L2</span>
+            <span class="layer-name">流计算与多模数据底座</span>
+          </div>
+          <span class="layer-proto">Kafka · Flink · TDengine · PostgreSQL</span>
+        </div>
+        <div class="nodes-3">
+          <div class="node-card" data-node="l2-mq">
+            <div class="icon-sm"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12L13 2Z"/></svg></div>
+            <div><div class="node-title">高吞吐消息总线</div><div class="node-sub">Kafka 削峰与流式分发</div></div>
+          </div>
+          <div class="node-card" data-node="l2-tsdb">
+            <div class="icon-sm"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8v-13"/><path d="M4.5 12c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8"/></svg></div>
+            <div><div class="node-title">时序与关系存储</div><div class="node-sub">冷热分层压缩归档</div></div>
+          </div>
+          <div class="node-card" data-node="l2-cache">
+            <div class="icon-sm"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M11 7.5h6M11 16.5h6"/></svg></div>
+            <div><div class="node-title">分布式缓存索引</div><div class="node-sub">Redis 设备热点快照</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Layer 4 -->
+      <div class="layer" id="layer-4">
+        <div class="layer-head">
+          <div class="layer-label">
+            <span class="layer-index">L1</span>
+            <span class="layer-name">边缘网关与异构协议接入层</span>
+          </div>
+          <span class="layer-proto">MQTT 5.0 · CoAP · Modbus · LoRaWAN</span>
+        </div>
+        <div class="nodes-3">
+          <div class="node-card" data-node="l1-edge">
+            <div class="icon-sm"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="8" rx="2"/><path d="M7 11V6.5M17 11V6.5M7 15h3M14 15h3"/></svg></div>
+            <div><div class="node-title">工业边缘计算盒</div><div class="node-sub">协议转译与断网自治</div></div>
+          </div>
+          <div class="node-card" data-node="l1-rf">
+            <div class="icon-sm"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="11" r="1.8"/><path d="M12 12.8V20M9 20h6"/><path d="M8.5 14.5a5 5 0 0 1 0-7M15.5 7.5a5 5 0 0 1 0 7"/></svg></div>
+            <div><div class="node-title">低功耗无线基站</div><div class="node-sub">LoRa / NB-IoT 汇聚</div></div>
+          </div>
+          <div class="node-card" data-node="l1-mcu">
+            <div class="icon-sm"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 10h4v4H8zM15 10h2M15 14h2"/></svg></div>
+            <div><div class="node-title">现场传感与执行器</div><div class="node-sub">温湿度 / PLC / 阀门</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Cross-Cutting Pillar: Observability -->
+    <aside class="pillar accent" id="pillar-obs">
+      <div class="pillar-head">
+        <div class="icon-sm" style="width:34px;height:34px;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-border);">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M6.5 12h2.3l1.6-3.2 2.6 6.4 1.6-3.2h2.9"/></svg>
+        </div>
+        <div class="pillar-title">全链路可观测</div>
+        <div class="pillar-sub">DevOps &amp; SRE</div>
+      </div>
+      <div class="pillar-items">
+        <div class="pillar-chip"><strong>指标监控采集</strong><span>Prometheus 毫秒级</span></div>
+        <div class="pillar-chip"><strong>分布式调用链</strong><span>OpenTelemetry</span></div>
+        <div class="pillar-chip"><strong>集中日志检索</strong><span>结构化告警关联</span></div>
+        <div class="pillar-chip"><strong>自动化自愈</strong><span>HPA 弹性扩缩容</span></div>
+      </div>
+      <div class="pillar-foot">MTTR &lt; 3 分钟</div>
+    </aside>
+  </main>
+</div>
+
+<script>
+(function () {
+  function drawStackArrows() {
+    const canvas = document.getElementById('canvas');
+    const svg = document.getElementById('links-layer');
+    const cr = canvas.getBoundingClientRect();
+    svg.setAttribute('width', cr.width);
+    svg.setAttribute('height', cr.height);
+    svg.setAttribute('viewBox', `0 0 ${cr.width} ${cr.height}`);
+
+    const NS = 'http://www.w3.org/2000/svg';
+    svg.innerHTML = `
+      <defs>
+        <marker id="arr-pri" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 1 1.8 L 8.5 5 L 1 8.2 z" fill="var(--primary)"/>
+        </marker>
+        <marker id="arr-def" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 1 1.8 L 8.5 5 L 1 8.2 z" fill="var(--line)"/>
+        </marker>
+      </defs>`;
+
+    const pairs = [
+      ['layer-1', 'layer-2', 'pri', '指令 / 查询'],
+      ['layer-2', 'layer-3', 'pri', '事件流 / 持久化'],
+      ['layer-3', 'layer-4', 'def', '遥测上报 / 控制下发'],
+    ];
+
+    pairs.forEach(([topId, botId, tone, label]) => {
+      const a = document.getElementById(topId).getBoundingClientRect();
+      const b = document.getElementById(botId).getBoundingClientRect();
+      const x = (a.left + a.right) / 2 - cr.left;
+      const y1 = a.bottom - cr.top + 1;
+      const y2 = b.top - cr.top - 1;
+      const color = tone === 'pri' ? 'var(--primary)' : 'var(--line)';
+
+      [-90, 90].forEach(dx => {
+        const path = document.createElementNS(NS, 'path');
+        path.setAttribute('d', `M ${x + dx} ${y1} L ${x + dx} ${y2}`);
+        path.setAttribute('stroke', color);
+        path.setAttribute('stroke-width', '1.6');
+        path.setAttribute('marker-start', `url(#arr-${tone})`);
+        path.setAttribute('marker-end', `url(#arr-${tone})`);
+        svg.appendChild(path);
+      });
+
+      const txt = document.createElementNS(NS, 'text');
+      txt.setAttribute('x', x);
+      txt.setAttribute('y', (y1 + y2) / 2);
+      txt.setAttribute('text-anchor', 'middle');
+      txt.setAttribute('dominant-baseline', 'central');
+      txt.setAttribute('font-size', '10.5');
+      txt.setAttribute('font-weight', '600');
+      txt.setAttribute('fill', color);
+      txt.textContent = label;
+      svg.appendChild(txt);
+    });
+  }
+
+  document.fonts.ready.then(() => requestAnimationFrame(drawStackArrows));
+})();
+</script>
+</body>
+</html>

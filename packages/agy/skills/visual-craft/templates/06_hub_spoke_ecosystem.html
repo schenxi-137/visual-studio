@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="warm-paper">
+<head>
+<meta charset="utf-8" />
+<title>06 · 中心引擎枢纽辐射 + 四周语义场景节点（双向流向）</title>
+<style>
+  :root[data-theme="warm-paper"] {
+    --bg: #FAF7F2;
+    --grid-dot: rgba(120, 113, 108, 0.11);
+    --surface: #FFFDF9;
+    --surface-muted: #F3EDE2;
+    --card: #FFFFFF;
+    --card-border: #DFD6C7;
+    --card-border-subtle: #EAE3D7;
+    --text: #1F2421;
+    --text-secondary: #44403C;
+    --muted: #78716C;
+    --primary: #2F6F5E;
+    --primary-mid: #3E8E78;
+    --primary-soft: #EFF7F4;
+    --primary-border: #A7D7C5;
+    --accent: #C2410C;
+    --accent-soft: #FFF7ED;
+    --accent-border: #FDBA74;
+    --line: #8C857B;
+    --shadow: 0 4px 12px rgba(68, 56, 40, 0.06);
+    --shadow-hero: 0 14px 32px -8px rgba(47, 111, 94, 0.18);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #canvas {
+    width: 1120px;
+    position: relative;
+    padding: 26px 32px 26px;
+    background-color: var(--bg);
+    background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--card-border-subtle);
+    margin-bottom: 22px;
+    position: relative;
+    z-index: 2;
+  }
+  .kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--primary);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .title { margin: 0; font-size: 20px; font-weight: 700; color: var(--text); }
+  .subtitle { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+  .legend {
+    display: flex;
+    gap: 14px;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+  /* Hub-and-Spoke 3-Column Stage with generous corridor for bidirectional labels */
+  .eco-grid {
+    display: grid;
+    grid-template-columns: 268px 1fr 268px;
+    gap: 118px;
+    align-items: center;
+    position: relative;
+    z-index: 2;
+  }
+
+  .spoke-col {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .spoke-card {
+    background: var(--card);
+    border: 1.3px solid var(--card-border);
+    border-radius: 11px;
+    padding: 13px 14px;
+    box-shadow: var(--shadow);
+  }
+  .spoke-card.accent {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+  }
+  .spoke-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .icon-box {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--surface-muted);
+    color: var(--text-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .spoke-card.accent .icon-box {
+    background: #FFFFFF;
+    color: var(--accent);
+    border: 1px solid var(--accent-border);
+  }
+  .spoke-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .spoke-card.accent .spoke-title { color: var(--accent); }
+  .spoke-tag {
+    font-size: 10.5px;
+    color: var(--muted);
+    font-family: "Consolas", "Microsoft YaHei", monospace;
+  }
+  .spoke-desc {
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.48;
+    color: var(--text-secondary);
+  }
+
+  /* Central Hub Engine */
+  .hub-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .hub-card {
+    width: 100%;
+    background: #FFFFFF;
+    border: 2px solid var(--primary);
+    border-radius: 18px;
+    padding: 20px 18px 18px;
+    box-shadow: var(--shadow-hero);
+    text-align: center;
+    position: relative;
+  }
+  .hub-emblem {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 10px;
+    border-radius: 50%;
+    background: var(--primary-soft);
+    border: 1.8px solid var(--primary-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--primary);
+  }
+  .hub-badge {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 99px;
+    background: var(--primary);
+    color: #FFFFFF;
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+  }
+  .hub-title {
+    margin: 0;
+    font-size: 16.5px;
+    font-weight: 700;
+    color: var(--primary);
+  }
+  .hub-sub {
+    margin: 4px 0 14px;
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .hub-caps {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: left;
+  }
+  .hub-cap {
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+  }
+  .hub-cap strong { color: var(--primary); }
+  .hub-cap span {
+    font-size: 10.5px;
+    color: var(--text-secondary);
+    font-family: "Consolas", "Microsoft YaHei", monospace;
+  }
+
+  #hub-links {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+  }
+</style>
+</head>
+<body>
+<div id="canvas">
+  <svg id="hub-links"></svg>
+
+  <header class="header">
+    <div>
+      <div class="kicker">ARCHETYPE 06 · HUB-AND-SPOKE ECOSYSTEM TOPOLOGY</div>
+      <h1 class="title">智能决策中枢驱动的多场景协同生态拓扑</h1>
+      <p class="subtitle">中心枢纽聚合状态感知、规则推理与联邦优化能力，向四周六大业务场景辐射双向闭环控制流</p>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--primary);"></i>双向闭环指令 / 反馈</span>
+      <span><i class="dot" style="background:var(--accent);"></i>高优先异常联锁</span>
+    </div>
+  </header>
+
+  <main class="eco-grid">
+    <!-- Left Spokes -->
+    <div class="spoke-col">
+      <div class="spoke-card" id="s-l1" data-node="s-l1">
+        <div class="spoke-head">
+          <div class="icon-box">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 4l9 5.5V20H3V9.5Z"/><path d="M7 20v-7h10v7M7 16.5h10"/></svg>
+          </div>
+          <div>
+            <div class="spoke-title">智能冷库仓储</div>
+            <div class="spoke-tag">Cold Warehouse</div>
+          </div>
+        </div>
+        <p class="spoke-desc">分区库温联动除霜调度，降低高峰电价时段制冷负荷。</p>
+      </div>
+
+      <div class="spoke-card" id="s-l2" data-node="s-l2">
+        <div class="spoke-head">
+          <div class="icon-box">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="12.5" height="10" rx="1.5"/><path d="M15 9.5h4.2l2.3 3V16H15"/><circle cx="6.8" cy="17.5" r="1.8"/><circle cx="17.8" cy="17.5" r="1.8"/></svg>
+          </div>
+          <div>
+            <div class="spoke-title">干线冷链物流车</div>
+            <div class="spoke-tag">In-Transit Fleet</div>
+          </div>
+        </div>
+        <p class="spoke-desc">融合北斗路径与沿途气温预报，动态下发预冷策略与绕行建议。</p>
+      </div>
+
+      <div class="spoke-card" id="s-l3" data-node="s-l3">
+        <div class="spoke-head">
+          <div class="icon-box">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v3l-2 2.5V19a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V8.5L14 6V3"/><path d="M8 13.5h8"/></svg>
+          </div>
+          <div>
+            <div class="spoke-title">末端疫苗接种点</div>
+            <div class="spoke-tag">Clinic Terminal</div>
+          </div>
+        </div>
+        <p class="spoke-desc">扫码自动核验全途温控合规签章，无缝对接临床领用台账。</p>
+      </div>
+    </div>
+
+    <!-- Center Hub Engine -->
+    <section class="hub-wrap">
+      <div class="hub-card" id="hub-core" data-node="hub-core">
+        <div class="hub-emblem">
+          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="7" r="2"/><circle cx="5" cy="17" r="2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="7" r="2"/><circle cx="19" cy="17" r="2"/><path d="M6.8 8.2 10.1 10.7M6.8 15.8 10.1 13.3M13.9 10.7 17.2 8.2M13.9 13.3 17.2 15.8"/></svg>
+        </div>
+        <span class="hub-badge">CORE ENGINE HUB</span>
+        <h2 class="hub-title">智能协同调度中枢</h2>
+        <p class="hub-sub">统一语义总线 · 实时状态孪生 · 多目标动态优化求解</p>
+        <div class="hub-caps">
+          <div class="hub-cap"><strong>01 状态融合</strong><span>万级设备毫秒同步</span></div>
+          <div class="hub-cap"><strong>02 预测调度</strong><span>MPC + 规则双引擎</span></div>
+          <div class="hub-cap"><strong>03 审计存证</strong><span>全链不可篡改签名</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Spokes -->
+    <div class="spoke-col">
+      <div class="spoke-card accent" id="s-r1" data-node="s-r1">
+        <div class="spoke-head">
+          <div class="icon-box">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 16.5h11l-1.4-2.2V10a4.1 4.1 0 0 0-8.2 0v4.3l-1.4 2.2Z"/><path d="M10 19a2.2 2.2 0 0 0 4 0"/></svg>
+          </div>
+          <div>
+            <div class="spoke-title">应急风控与处置</div>
+            <div class="spoke-tag">Incident Response</div>
+          </div>
+        </div>
+        <p class="spoke-desc">越界风险秒级触发备车调度与现场值守工单，闭环追踪处置结果。</p>
+      </div>
+
+      <div class="spoke-card" id="s-r2" data-node="s-r2">
+        <div class="spoke-head">
+          <div class="icon-box">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8.5L19 8v12.5H6v-17Z"/><path d="M14.5 3.5V8H19M9 12h6M9 15.8h4.5"/></svg>
+          </div>
+          <div>
+            <div class="spoke-title">药监合规监管方</div>
+            <div class="spoke-tag">GSP Regulatory</div>
+          </div>
+        </div>
+        <p class="spoke-desc">按批次开放只读审计接口，自动生成标准化冷链验收与追溯报告。</p>
+      </div>
+
+      <div class="spoke-card" id="s-r3" data-node="s-r3">
+        <div class="spoke-head">
+          <div class="icon-box">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 19.5h17M4.5 16l4.5-4.5 3.5 3 6.5-7"/><path d="M15.5 7.5H19V11"/></svg>
+          </div>
+          <div>
+            <div class="spoke-title">算法模型自迭代</div>
+            <div class="spoke-tag">Model Feedback</div>
+          </div>
+        </div>
+        <p class="spoke-desc">脱敏回流历史热工样本，周期性重训预测模型并灰度下发边缘端。</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  function drawHubLinks() {
+    const canvas = document.getElementById('canvas');
+    const svg = document.getElementById('hub-links');
+    const cr = canvas.getBoundingClientRect();
+    const hub = document.getElementById('hub-core').getBoundingClientRect();
+
+    svg.setAttribute('width', cr.width);
+    svg.setAttribute('height', cr.height);
+    svg.setAttribute('viewBox', `0 0 ${cr.width} ${cr.height}`);
+
+    const NS = 'http://www.w3.org/2000/svg';
+    svg.innerHTML = `
+      <defs>
+        <marker id="h-pri" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 1 1.8 L 8.5 5 L 1 8.2 z" fill="var(--primary)"/>
+        </marker>
+        <marker id="h-acc" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 1 1.8 L 8.5 5 L 1 8.2 z" fill="var(--accent)"/>
+        </marker>
+      </defs>`;
+
+    const spokes = [
+      { id: 's-l1', side: 'left',  hubY: 0.24, label: '能耗调度 / 库温', tone: 'pri' },
+      { id: 's-l2', side: 'left',  hubY: 0.50, label: '预冷指令 / 遥测', tone: 'pri' },
+      { id: 's-l3', side: 'left',  hubY: 0.76, label: '签章核验 / 回执', tone: 'pri' },
+      { id: 's-r1', side: 'right', hubY: 0.24, label: '秒级告警 / 闭环', tone: 'acc' },
+      { id: 's-r2', side: 'right', hubY: 0.50, label: '审计台账 / 抽检', tone: 'pri' },
+      { id: 's-r3', side: 'right', hubY: 0.76, label: '模型下发 / 样本', tone: 'pri' },
+    ];
+
+    spokes.forEach(sp => {
+      const el = document.getElementById(sp.id).getBoundingClientRect();
+      const color = sp.tone === 'acc' ? 'var(--accent)' : 'var(--primary)';
+
+      let p1, p2;
+      if (sp.side === 'left') {
+        p1 = { x: el.right - cr.left + 2, y: (el.top + el.bottom) / 2 - cr.top };
+        p2 = { x: hub.left - cr.left - 2, y: (hub.top - cr.top) + hub.height * sp.hubY };
+      } else {
+        p1 = { x: hub.right - cr.left + 2, y: (hub.top - cr.top) + hub.height * sp.hubY };
+        p2 = { x: el.left - cr.left - 2, y: (el.top + el.bottom) / 2 - cr.top };
+      }
+
+      const cx = (p1.x + p2.x) / 2;
+      const d = `M ${p1.x} ${p1.y} C ${cx} ${p1.y}, ${cx} ${p2.y}, ${p2.x} ${p2.y}`;
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', d);
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', color);
+      path.setAttribute('stroke-width', '1.8');
+      if (sp.tone === 'acc') path.setAttribute('stroke-dasharray', '5 3');
+      path.setAttribute('marker-start', `url(#h-${sp.tone})`);
+      path.setAttribute('marker-end', `url(#h-${sp.tone})`);
+      svg.appendChild(path);
+
+      // Pill label at curve midpoint
+      const mid = path.getPointAtLength(path.getTotalLength() * 0.5);
+      const txt = document.createElementNS(NS, 'text');
+      txt.setAttribute('x', mid.x);
+      txt.setAttribute('y', mid.y);
+      txt.setAttribute('text-anchor', 'middle');
+      txt.setAttribute('dominant-baseline', 'central');
+      txt.setAttribute('font-size', '10.5');
+      txt.setAttribute('font-weight', '600');
+      txt.setAttribute('fill', color);
+      txt.textContent = sp.label;
+      svg.appendChild(txt);
+
+      const bb = txt.getBBox();
+      const bg = document.createElementNS(NS, 'rect');
+      bg.setAttribute('x', bb.x - 6);
+      bg.setAttribute('y', bb.y - 3);
+      bg.setAttribute('width', bb.width + 12);
+      bg.setAttribute('height', bb.height + 6);
+      bg.setAttribute('rx', '8');
+      bg.setAttribute('fill', 'var(--bg)');
+      bg.setAttribute('stroke', color);
+      bg.setAttribute('stroke-opacity', '0.4');
+      bg.setAttribute('stroke-width', '1');
+      svg.insertBefore(bg, txt);
+    });
+  }
+
+  document.fonts.ready.then(() => requestAnimationFrame(drawHubLinks));
+})();
+</script>
+</body>
+</html>

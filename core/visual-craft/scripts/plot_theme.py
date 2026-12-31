@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-Visual Studio v3.0 - Publication & Editorial Matplotlib Theme Library.
-Eliminates default Matplotlib visual fatigue with curated palettes, Windows CJK
-typography auto-setup, journal size presets, B&W print-safe styling, despined axes,
-statistical significance brackets, greedy direct line labeling, compliance bands,
-zoom insets, callouts, and metadata-sanitized PNG/SVG/PDF export.
+Visual Studio v3.3 - Publication & Editorial Matplotlib Theme Library.
+Eliminates default Matplotlib visual fatigue with curated palettes, Windows/macOS/Linux
+CJK typography auto-setup, journal size presets, B&W print-safe styling, pure Origin/IEEE
+paper_strict mode (with inward minor ticks & panel labels), despined axes, statistical
+significance brackets, greedy direct line labeling, compliance bands, zoom insets,
+callouts, and metadata-sanitized PNG/SVG/PDF export.
 """
 
 from __future__ import annotations
@@ -157,16 +158,19 @@ MARKERS: list[str] = [
 _ACTIVE_THEME: dict[str, Any] = dict(THEMES["academic"])
 _ACTIVE_STYLE_NAME: str = "academic"
 _BW_SAFE: bool = False
+_PAPER_STRICT: bool = False
+_MINOR_TICKS: bool = False
 
 
 def _detect_serif_cjk_fonts() -> list[str]:
     installed = {f.name for f in fm.fontManager.ttflist}
     preferred = [
-        "SimSun",
+        "STSong",
+        "STZhongsong",
         "Songti SC",
         "Noto Serif CJK SC",
         "Source Han Serif CN",
-        "STSong",
+        "SimSun",
         "FangSong",
         "Times New Roman",
         "Microsoft YaHei",
@@ -227,6 +231,11 @@ def is_bw_safe() -> bool:
     return _BW_SAFE
 
 
+def is_paper_strict() -> bool:
+    """Return True if Origin/MATLAB/IEEE paper-strict mode is currently active."""
+    return _PAPER_STRICT
+
+
 def get_series_style(
     index: int,
     bw_safe: bool | None = None,
@@ -250,6 +259,8 @@ def apply_theme(
     style: str = "academic",
     font_scale: float = 1.0,
     bw_safe: bool = False,
+    paper_strict: bool = False,
+    minor_ticks: bool | None = None,
 ) -> dict[str, Any]:
     """Apply a curated publication/editorial Matplotlib theme with CJK font support.
 
@@ -257,20 +268,30 @@ def apply_theme(
     ----------
     style : str
         Theme name from ``THEMES`` (``academic``, ``editorial``, ``nature``,
-        ``nordic``, ``terracotta``, ``dark``).
+        ``nordic``, ``terracotta``, ``dark``, ``tikz``).
     font_scale : float
         Multiplier applied to base font sizes.
     bw_safe : bool
         When True, forces high-contrast print-safe grayscale luminance steps,
         pure white canvas, dark bar outlines, and multi-linestyle prop cycles
         so black-and-white printed reports remain 100% legible.
+    paper_strict : bool
+        When True, activates pure Origin/MATLAB/IEEE paper-strict formatting:
+        suppresses in-figure poster titles/subtitles (for Word/LaTeX captions),
+        enables 4-sided boxed frame with inward major & minor ticks, crisp
+        sharp-cornered black-bordered legend, and minimal callouts.
+    minor_ticks : bool, optional
+        Explicitly enable/disable minor ticks (defaults to True when
+        ``paper_strict=True``, else False).
     """
-    global _ACTIVE_THEME, _ACTIVE_STYLE_NAME, _BW_SAFE
+    global _ACTIVE_THEME, _ACTIVE_STYLE_NAME, _BW_SAFE, _PAPER_STRICT, _MINOR_TICKS
     if style not in THEMES:
         raise ValueError(f"Unknown theme '{style}'. Choose from: {list(THEMES.keys())}")
 
     _ACTIVE_STYLE_NAME = style
     _BW_SAFE = bool(bw_safe)
+    _PAPER_STRICT = bool(paper_strict)
+    _MINOR_TICKS = bool(_PAPER_STRICT if minor_ticks is None else minor_ticks)
 
     if _BW_SAFE:
         theme = {
@@ -295,10 +316,15 @@ def apply_theme(
         patch_lw = 0.0
 
     is_tikz = (style == "tikz")
+    is_boxed = is_tikz or _PAPER_STRICT
     if is_tikz and not _BW_SAFE:
         prop_cycle = mpl.cycler(color=theme["colors"]) + mpl.cycler(linestyle=LINESTYLES)
         patch_edge = "#111111"
         patch_lw = 0.75
+    elif _PAPER_STRICT and not _BW_SAFE:
+        theme["bg"] = "#FFFFFF"
+        theme["axes_bg"] = "#FFFFFF"
+        theme["spine"] = "#111111"
 
     _ACTIVE_THEME = theme
 
@@ -307,6 +333,7 @@ def apply_theme(
         "font.family": "serif" if is_tikz else "sans-serif",
         "font.serif": fonts if is_tikz else mpl.rcParams.get("font.serif", ["DejaVu Serif"]),
         "font.sans-serif": fonts if not is_tikz else _detect_cjk_fonts(),
+        "mathtext.fontset": "stix" if is_boxed else "dejavusans",
         "axes.unicode_minus": False,
         "figure.facecolor": theme["bg"],
         "axes.facecolor": theme["axes_bg"],
@@ -314,39 +341,46 @@ def apply_theme(
         "savefig.edgecolor": theme["bg"],
         "text.color": theme["text"],
         "axes.labelcolor": theme["text"],
-        "xtick.color": theme["text"] if is_tikz else theme["muted"],
-        "ytick.color": theme["text"] if is_tikz else theme["muted"],
-        "xtick.direction": "in" if is_tikz else "out",
-        "ytick.direction": "in" if is_tikz else "out",
-        "xtick.top": is_tikz,
-        "ytick.right": is_tikz,
+        "xtick.color": theme["text"] if is_boxed else theme["muted"],
+        "ytick.color": theme["text"] if is_boxed else theme["muted"],
+        "xtick.direction": "in" if is_boxed else "out",
+        "ytick.direction": "in" if is_boxed else "out",
+        "xtick.top": is_boxed,
+        "ytick.right": is_boxed,
+        "xtick.minor.visible": _MINOR_TICKS,
+        "ytick.minor.visible": _MINOR_TICKS,
+        "xtick.minor.top": is_boxed and _MINOR_TICKS,
+        "ytick.minor.right": is_boxed and _MINOR_TICKS,
         "axes.edgecolor": theme["spine"],
-        "axes.linewidth": 0.85 if is_tikz else 0.9,
-        "axes.spines.top": is_tikz,
-        "axes.spines.right": is_tikz,
-        "axes.grid": True,
-        "axes.grid.axis": "both" if is_tikz else "y",
+        "axes.linewidth": 0.85 if is_boxed else 0.9,
+        "axes.spines.top": is_boxed,
+        "axes.spines.right": is_boxed,
+        "axes.grid": not _PAPER_STRICT or is_tikz,
+        "axes.grid.axis": "both" if is_boxed else "y",
         "axes.axisbelow": True,
         "grid.color": theme["grid"],
-        "grid.linestyle": ":" if is_tikz else "--",
-        "grid.linewidth": 0.6 if is_tikz else 0.7,
-        "grid.alpha": 0.45 if is_tikz else 0.65,
+        "grid.linestyle": ":" if is_boxed else "--",
+        "grid.linewidth": 0.55 if is_boxed else 0.7,
+        "grid.alpha": 0.40 if is_boxed else 0.65,
         "axes.prop_cycle": prop_cycle,
         "font.size": 10.5 * font_scale,
-        "axes.titlesize": 12.2 * font_scale if is_tikz else 13.0 * font_scale,
+        "axes.titlesize": 12.2 * font_scale if is_boxed else 13.0 * font_scale,
         "axes.titleweight": "bold",
         "axes.labelsize": 10.5 * font_scale,
-        "axes.labelweight": "normal" if is_tikz else "medium",
+        "axes.labelweight": "normal" if is_boxed else "medium",
         "xtick.labelsize": 9.5 * font_scale,
         "ytick.labelsize": 9.5 * font_scale,
-        "legend.fontsize": 9.0 * font_scale,
-        "legend.frameon": is_tikz,
-        "legend.edgecolor": "#111111" if is_tikz else "inherit",
-        "legend.fancybox": False if is_tikz else True,
+        "legend.fontsize": 8.8 * font_scale if is_boxed else 9.0 * font_scale,
+        "legend.frameon": is_boxed,
+        "legend.edgecolor": "#111111" if is_boxed else "inherit",
+        "legend.facecolor": "#FFFFFF" if is_boxed else "inherit",
+        "legend.framealpha": 1.0 if is_boxed else 0.8,
+        "legend.fancybox": False if is_boxed else True,
+        "legend.borderpad": 0.35 if is_boxed else 0.4,
         "figure.dpi": 150,
         "savefig.dpi": 300,
-        "lines.linewidth": 1.6 if is_tikz else 2.1,
-        "lines.markersize": 5.5 if is_tikz else 6.0,
+        "lines.linewidth": 1.55 if is_boxed else 2.1,
+        "lines.markersize": 5.2 if is_boxed else 6.0,
         "patch.edgecolor": patch_edge,
         "patch.linewidth": patch_lw,
         "hatch.color": "#222222",
@@ -384,35 +418,53 @@ def style_axes(
     grid_axis: str | None = "y",
     title_pad: float | None = None,
     subtitle_y: float | None = None,
+    force_title: bool = False,
 ):
-    """Apply clean editorial title/subtitle hierarchy and subtle grid styling."""
+    """Apply clean editorial or paper-strict Origin/IEEE axes styling."""
     t = _ACTIVE_THEME
     is_tikz = (_ACTIVE_STYLE_NAME == "tikz")
-    ax.spines["top"].set_visible(is_tikz)
-    ax.spines["right"].set_visible(is_tikz)
+    is_boxed = is_tikz or _PAPER_STRICT
+    ax.spines["top"].set_visible(is_boxed)
+    ax.spines["right"].set_visible(is_boxed)
     for sp in ("left", "bottom", "top", "right"):
         ax.spines[sp].set_color(t["spine"])
-        if is_tikz:
+        if is_boxed:
             ax.spines[sp].set_linewidth(0.85)
     ax.tick_params(
         axis="both",
-        direction="in" if is_tikz else "out",
-        top=is_tikz,
-        right=is_tikz,
-        length=4.0 if is_tikz else 3.5,
+        which="major",
+        direction="in" if is_boxed else "out",
+        top=is_boxed,
+        right=is_boxed,
+        length=4.5 if is_boxed else 3.5,
         width=0.8,
-        colors=t["text"] if is_tikz else t["muted"],
+        colors=t["text"] if is_boxed else t["muted"],
     )
+    if _MINOR_TICKS:
+        try:
+            ax.minorticks_on()
+            ax.tick_params(
+                axis="both",
+                which="minor",
+                direction="in" if is_boxed else "out",
+                top=is_boxed,
+                right=is_boxed,
+                length=2.4,
+                width=0.6,
+                colors=t["text"] if is_boxed else t["muted"],
+            )
+        except Exception:
+            pass
 
     if grid_axis:
-        eff_axis = "both" if (is_tikz and grid_axis == "y") else grid_axis
+        eff_axis = "both" if (is_boxed and grid_axis == "y") else grid_axis
         ax.grid(
             True,
             axis=eff_axis,
-            linestyle=":" if is_tikz else "--",
-            linewidth=0.6 if is_tikz else 0.7,
+            linestyle=":" if is_boxed else "--",
+            linewidth=0.55 if is_boxed else 0.7,
             color=t["grid"],
-            alpha=0.45 if is_tikz else 0.65,
+            alpha=0.40 if is_boxed else 0.65,
         )
         if eff_axis == "y":
             ax.grid(False, axis="x")
@@ -422,9 +474,13 @@ def style_axes(
         ax.grid(False)
 
     if xlabel:
-        ax.set_xlabel(xlabel, labelpad=8, color=t["text"])
+        ax.set_xlabel(xlabel, labelpad=7 if is_boxed else 8, color=t["text"])
     if ylabel:
-        ax.set_ylabel(ylabel, labelpad=8, color=t["text"])
+        ax.set_ylabel(ylabel, labelpad=7 if is_boxed else 8, color=t["text"])
+
+    # In paper_strict mode, suppress poster titles/subtitles (captions live in Word/LaTeX)
+    if _PAPER_STRICT and not force_title:
+        return
 
     title_size = mpl.rcParams.get("axes.titlesize", 13.0)
     sub_size = max(8.2, float(title_size) * 0.74)
@@ -443,6 +499,39 @@ def style_axes(
     elif title:
         pad = 12 if title_pad is None else title_pad
         ax.set_title(title, loc="left", pad=pad, fontsize=title_size, fontweight="bold", color=t["text"])
+
+
+def add_panel_label(
+    ax,
+    label: str = "(a)",
+    loc: str = "top-left",
+    inside: bool = False,
+    fontsize: float = 10.5,
+):
+    """Place a crisp journal-standard subfigure label such as '(a)' or '(b)'."""
+    t = _ACTIVE_THEME
+    if inside:
+        coords = {
+            "top-left": (0.03, 0.96, "left", "top"),
+            "top-right": (0.97, 0.96, "right", "top"),
+            "bottom-left": (0.03, 0.05, "left", "bottom"),
+            "bottom-right": (0.97, 0.05, "right", "bottom"),
+        }.get(loc, (0.03, 0.96, "left", "top"))
+    else:
+        coords = {
+            "top-left": (-0.02, 1.03, "left", "bottom"),
+            "top-right": (1.00, 1.03, "right", "bottom"),
+        }.get(loc, (-0.02, 1.03, "left", "bottom"))
+    x, y, ha, va = coords
+    return ax.text(
+        x, y, label,
+        transform=ax.transAxes,
+        ha=ha, va=va,
+        fontsize=fontsize,
+        fontweight="bold",
+        color=t["text"],
+        zorder=9,
+    )
 
 
 def annotate_bars(
@@ -845,26 +934,30 @@ def add_zoom_inset(
 
 
 def add_callout(ax, text: str, xy, xytext, color: str | None = None, rad: float = 0.2):
-    """Draw a clean curved editorial callout pointing to a key data insight."""
+    """Draw a clean editorial callout (or minimal Origin-style annotation in paper_strict mode)."""
     t = _ACTIVE_THEME
-    c = color or (t["text"] if _BW_SAFE else t["highlight"])
+    c = color or (t["text"] if (_BW_SAFE or _PAPER_STRICT) else t["highlight"])
+    bbox_cfg = (
+        dict(boxstyle="square,pad=0.22", facecolor="#FFFFFF", edgecolor="#111111", linewidth=0.65, alpha=0.95)
+        if _PAPER_STRICT
+        else dict(boxstyle="round,pad=0.35", facecolor=t["bg"], edgecolor=c, linewidth=1.1, alpha=0.95)
+    )
     ax.annotate(
         text,
         xy=xy,
         xytext=xytext,
-        fontsize=9.0,
-        fontweight="bold",
+        fontsize=8.6 if _PAPER_STRICT else 9.0,
+        fontweight="normal" if _PAPER_STRICT else "bold",
         color=c,
         ha="left",
         va="center",
-        bbox=dict(
-            boxstyle="round,pad=0.35",
-            facecolor=t["bg"],
-            edgecolor=c,
-            linewidth=1.1,
-            alpha=0.95,
+        bbox=bbox_cfg,
+        arrowprops=dict(
+            arrowstyle="-|>" if _PAPER_STRICT else "->",
+            color=c,
+            lw=0.95 if _PAPER_STRICT else 1.25,
+            connectionstyle=f"arc3,rad={0.0 if _PAPER_STRICT else rad}",
         ),
-        arrowprops=dict(arrowstyle="->", color=c, lw=1.25, connectionstyle=f"arc3,rad={rad}"),
         zorder=7,
     )
 

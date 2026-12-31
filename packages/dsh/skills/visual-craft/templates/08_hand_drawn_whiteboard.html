@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="hand-drawn-sketch">
+<head>
+<meta charset="utf-8"/>
+<title>Archetype 08 · Hand-Drawn Whiteboard Sketch Architecture</title>
+<style>
+  :root[data-theme="hand-drawn-sketch"] {
+    --bg: #FFFDF7;
+    --surface: #FFFDF7;
+    --surface-muted: #F7F3E8;
+    --card: #FFFFFF;
+    --card-border: #292524;
+    --text: #1C1917;
+    --muted: #57534E;
+    --primary: #1E40AF;
+    --primary-soft: #EFF6FF;
+    --accent: #C2410C;
+    --accent-soft: #FFF7ED;
+    --line: #292524;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); color: var(--text); }
+  #canvas {
+    width: 1120px;
+    position: relative;
+    background-color: var(--bg);
+    background-image: radial-gradient(rgba(120, 113, 108, 0.16) 1px, transparent 1px);
+    background-size: 20px 20px;
+    padding: 28px 32px 26px;
+    font-family: "Segoe Print", "Comic Sans MS", "KaiTi", "STKaiti", "LXGW WenKai", "Microsoft YaHei", cursive, sans-serif;
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 18px;
+    padding-bottom: 10px;
+    border-bottom: 1.5px dashed #A8A29E;
+  }
+  .title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .sketch-stamp {
+    font-size: 11.5px;
+    color: var(--primary);
+    border: 1.5px dashed var(--primary);
+    padding: 3px 10px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+
+  /* Generous top padding leaves an unobstructed corridor for the upper cache read path */
+  .board {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: 168px 1fr 196px;
+    gap: 54px;
+    align-items: stretch;
+    padding-top: 34px;
+  }
+
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: 44px;
+    justify-content: center;
+  }
+
+  .sketch-zone {
+    position: relative;
+    border: 1.5px dashed #78716C;
+    border-radius: 6px;
+    padding: 28px 24px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 54px;
+  }
+  .zone-label {
+    position: absolute;
+    bottom: -11px;
+    left: 16px;
+    background: var(--bg);
+    padding: 0 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .mid-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 72px;
+    align-items: center;
+  }
+
+  .sketch-box {
+    border: 1.5px solid var(--card-border);
+    border-radius: 5px;
+    padding: 13px 14px;
+    background: #FFFFFF;
+    text-align: center;
+  }
+  .sketch-box.primary {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+  }
+  .sketch-box.accent {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .b-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .sketch-box.primary .b-title { color: var(--primary); }
+  .sketch-box.accent .b-title { color: var(--accent); }
+  .b-note {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+    line-height: 1.35;
+  }
+
+  .hand-note {
+    margin-top: 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    color: var(--muted);
+    position: relative;
+    z-index: 2;
+  }
+  .hand-note strong { color: var(--accent); }
+</style>
+</head>
+<body>
+<div id="canvas">
+  <header class="header">
+    <div>
+      <h1 class="title">异步任务调度与缓存读写白板草图</h1>
+      <p class="subtitle">手绘白板风格（离线 Rough-SVG 双笔描边 + 铅笔斜线底纹），适合技术博客、开源 README 与组会讨论</p>
+    </div>
+    <span class="sketch-stamp" data-bare-hide="true">Whiteboard Draft · v3.3</span>
+  </header>
+
+  <main class="board">
+    <!-- Left: Entry Clients -->
+    <div class="col">
+      <div class="sketch-box" id="n-web" data-node="web">
+        <div class="b-title">Web / 移动端</div>
+        <div class="b-note">HTTPS 请求</div>
+      </div>
+      <div class="sketch-box" id="n-cli" data-node="cli">
+        <div class="b-title">定时触发器</div>
+        <div class="b-note">Cron 批任务</div>
+      </div>
+    </div>
+
+    <!-- Center: Core Async Pipeline Zone (Zero-Crossing Clockwise Topology) -->
+    <section class="sketch-zone" id="cluster-zone">
+      <span class="zone-label">核心服务集群（无状态水平扩展）</span>
+
+      <div class="mid-row">
+        <div class="sketch-box primary" id="n-gw" data-node="gw">
+          <div class="b-title">API 网关</div>
+          <div class="b-note">鉴权与限流</div>
+        </div>
+        <div class="sketch-box primary" id="n-mq" data-node="mq">
+          <div class="b-title">消息队列</div>
+          <div class="b-note">削峰解耦</div>
+        </div>
+      </div>
+
+      <div class="mid-row">
+        <div class="sketch-box accent" id="n-dlq" data-node="dlq">
+          <div class="b-title">死信重试队列</div>
+          <div class="b-note">指数退避告警</div>
+        </div>
+        <div class="sketch-box" id="n-worker" data-node="worker">
+          <div class="b-title">Worker 节点池</div>
+          <div class="b-note">幂等消费执行</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Storage Layer (Directly Adjacent to Worker & Gateway Corridor) -->
+    <div class="col">
+      <div class="sketch-box" id="n-redis" data-node="redis">
+        <div class="b-title">Redis 缓存</div>
+        <div class="b-note">热点读与分布式锁</div>
+      </div>
+      <div class="sketch-box" id="n-db" data-node="db">
+        <div class="b-title">主从数据库</div>
+        <div class="b-note">订单状态持久化</div>
+      </div>
+    </div>
+  </main>
+
+  <div class="hand-note" data-bare-hide="true">
+    <span><strong>注：</strong>写请求入队后立即返回任务 ID；消费失败超 3 次转入死信队列人工复核。</span>
+    <span>离线手绘引擎 · 零外部依赖</span>
+  </div>
+</div>
+
+<script src="../scripts/svg_connectors.js"></script>
+<script src="../scripts/rough_sketch.js"></script>
+<script>
+window.addEventListener('load', () => {
+  if (window.VisualConnectors) {
+    const canvasRect = document.getElementById('canvas').getBoundingClientRect();
+    const zoneRect = document.getElementById('cluster-zone').getBoundingClientRect();
+    const gwRect = document.getElementById('n-gw').getBoundingClientRect();
+    const redisRect = document.getElementById('n-redis').getBoundingClientRect();
+    const topRailY = (zoneRect.top - canvasRect.top) - 22;
+    const gwTopX = (gwRect.left + gwRect.width * 0.5) - canvasRect.left;
+    const redisTopX = (redisRect.left + redisRect.width * 0.5) - canvasRect.left;
+
+    VisualConnectors.drawLinks([
+      { from: '#n-web', to: '#n-gw', fromAnchor: 'right', toAnchor: 'left', type: 'bezier', color: '#292524' },
+      { from: '#n-cli', to: '#n-gw', fromAnchor: 'right', toAnchor: 'left', type: 'bezier', color: '#292524' },
+      { from: '#n-gw', to: '#n-mq', fromAnchor: 'right', toAnchor: 'left', type: 'straight', color: '#1E40AF', label: '入队', labelOffset: [0, -15] },
+      { from: '#n-mq', to: '#n-worker', fromAnchor: 'bottom', toAnchor: 'top', type: 'straight', color: '#1E40AF', label: '拉取', labelOffset: [26, 0] },
+      { from: '#n-worker', to: '#n-dlq', fromAnchor: 'left', toAnchor: 'right', type: 'straight', color: '#C2410C', dashed: true, label: '失败×3', labelOffset: [0, -15] },
+      {
+        from: '#n-gw',
+        to: '#n-redis',
+        fromAnchor: 'top',
+        toAnchor: 'top',
+        type: 'ortho-round',
+        via: [{ x: gwTopX, y: topRailY }, { x: redisTopX, y: topRailY }],
+        color: '#57534E',
+        dashed: true,
+        label: '热读缓存',
+        labelPos: 0.5
+      },
+      { from: '#n-worker', to: '#n-redis', fromAnchor: 'right', toAnchor: 'left', fromPort: 0.30, type: 'bezier', color: '#57534E', label: '刷新', labelOffset: [-6, -12] },
+      { from: '#n-worker', to: '#n-db', fromAnchor: 'right', toAnchor: 'left', fromPort: 0.72, type: 'straight', color: '#292524', label: '落盘', labelOffset: [0, 15] }
+    ], { canvas: '#canvas', strokeWidth: 1.6, clear: true });
+  }
+  if (window.VisualSketch && !window.__vsSketchApplied) {
+    window.VisualSketch.applyToCanvas('#canvas');
+    window.__vsSketchApplied = true;
+  }
+});
+</script>
+</body>
+</html>

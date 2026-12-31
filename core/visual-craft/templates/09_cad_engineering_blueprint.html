@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="latex-tikz-minimal">
+<head>
+<meta charset="utf-8"/>
+<title>Archetype 09 · CAD Engineering Section &amp; Dimension Blueprint</title>
+<style>
+  :root[data-theme="latex-tikz-minimal"],
+  :root[data-theme="academic-blueprint"] {
+    --bg: #FFFFFF;
+    --ink: #111827;
+    --muted: #4B5563;
+    --dim: #1E3A5F;
+    --border: #111827;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #FFFFFF; color: #111827; }
+  #canvas {
+    width: 1120px;
+    position: relative;
+    background: #FFFFFF;
+    padding: 24px 28px 22px;
+    font-family: "Times New Roman", "SimSun", "Songti SC", "Microsoft YaHei", serif;
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+    border-bottom: 1.5px solid #111827;
+  }
+  .title {
+    font-family: "SimHei", "Microsoft YaHei", sans-serif;
+    font-size: 17.5px;
+    font-weight: 700;
+    color: #111827;
+  }
+  .subtitle {
+    font-size: 11.5px;
+    color: #4B5563;
+    margin-top: 3px;
+  }
+  .fig-tag {
+    font-size: 11.5px;
+    color: #1E3A5F;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .cad-frame {
+    position: relative;
+    border: 1.5px solid #111827;
+    background: #FFFFFF;
+    padding: 6px;
+  }
+  .cad-inner {
+    border: 0.75px solid #374151;
+    position: relative;
+  }
+  #cad-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* Standard compact engineering title block (hidden cleanly under --bare) */
+  .title-block {
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 0.8fr 0.7fr 0.7fr;
+    border: 1px solid #111827;
+    font-size: 10.5px;
+  }
+  .tb-cell {
+    padding: 5px 8px;
+    border-right: 1px solid #111827;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .tb-cell:last-child { border-right: none; }
+  .tb-k { font-size: 10px; color: #4B5563; }
+  .tb-v { font-size: 11px; font-weight: 700; color: #111827; }
+</style>
+</head>
+<body>
+<div id="canvas">
+  <header class="header">
+    <div>
+      <h1 class="title">工业级温湿度采集终端防潮密封壳体机械结构与 A–A 剖视图</h1>
+      <p class="subtitle">GB/T 4457 / ISO 128 工程制图规范：45° 金属剖面线 · 反向端盖剖面 · 中心点画线 · 公差尺寸、第一角投影符号与比例尺</p>
+    </div>
+    <span class="fig-tag">UNIT: mm · TOL: ISO 2768-m</span>
+  </header>
+
+  <div class="cad-frame">
+    <div class="cad-inner">
+      <svg id="cad-svg" viewBox="0 0 1048 456" width="1048" height="456" xmlns="http://www.w3.org/2000/svg">
+        <!-- View separator dashed guideline -->
+        <line x1="484" y1="22" x2="484" y2="430" stroke="#CBD5E1" stroke-width="0.9" stroke-dasharray="4 4"/>
+
+        <!-- ================= LEFT: FRONT VIEW (主视图) ================= -->
+        <g id="front-view">
+          <!-- Outer aluminum enclosure body (240x150 scaled 1.5x -> 160x100 mm) -->
+          <rect x="118" y="142" width="240" height="150" rx="6" fill="#FFFFFF" stroke="#111827" stroke-width="1.8"/>
+          <!-- Inner recessed bezel -->
+          <rect x="130" y="154" width="216" height="126" rx="3" fill="#F8FAFC" stroke="#374151" stroke-width="0.9"/>
+
+          <!-- 4x M4 Corner Mounting Bore Holes -->
+          <g fill="#FFFFFF" stroke="#111827" stroke-width="1.2">
+            <circle cx="144" cy="168" r="6"/>
+            <circle cx="332" cy="168" r="6"/>
+            <circle cx="144" cy="266" r="6"/>
+            <circle cx="332" cy="266" r="6"/>
+          </g>
+          <g fill="none" stroke="#4B5563" stroke-width="0.7" stroke-dasharray="3 2">
+            <circle cx="144" cy="168" r="9.5"/>
+            <circle cx="332" cy="168" r="9.5"/>
+            <circle cx="144" cy="266" r="9.5"/>
+            <circle cx="332" cy="266" r="9.5"/>
+          </g>
+
+          <!-- Front OLED Window -->
+          <rect x="174" y="170" width="128" height="54" rx="2" fill="#FFFFFF" stroke="#111827" stroke-width="1.4"/>
+          <rect x="180" y="176" width="116" height="42" fill="#F1F5F9" stroke="#4B5563" stroke-width="0.75"/>
+          <!-- Subtle mask behind OLED text so A-A centerline stays clean -->
+          <rect x="196" y="187" width="84" height="18" fill="#F1F5F9" stroke="none"/>
+          <text x="238" y="200" text-anchor="middle" font-family="Times New Roman, serif" font-size="11" fill="#1E3A5F" font-weight="700">OLED 48×24</text>
+
+          <!-- Circular Waterproof Sensor Probe Gland (Ø24 H7) -->
+          <circle cx="238" cy="254" r="18" fill="#FFFFFF" stroke="#111827" stroke-width="1.5"/>
+          <circle cx="238" cy="254" r="11" fill="#F8FAFC" stroke="#374151" stroke-width="1.0"/>
+          <circle cx="238" cy="254" r="4" fill="#111827"/>
+
+          <!-- Bottom M16 Cable Gland -->
+          <rect x="224" y="292" width="28" height="20" fill="#FFFFFF" stroke="#111827" stroke-width="1.5"/>
+          <line x1="224" y1="299" x2="252" y2="299" stroke="#374151" stroke-width="0.8"/>
+          <line x1="224" y1="306" x2="252" y2="306" stroke="#374151" stroke-width="0.8"/>
+
+          <!-- View caption -->
+          <text x="238" y="388" text-anchor="middle" font-family="SimSun, Times New Roman, serif" font-size="12" font-weight="700" fill="#111827">(a) 主视图（Front View）</text>
+        </g>
+
+        <!-- ================= RIGHT: SECTION A-A (剖视图) ================= -->
+        <g id="section-view">
+          <!-- Outer Rear Housing Wall (45° metal hatch) -->
+          <path d="M 622 142 L 764 142 L 764 292 L 622 292 L 622 274 L 746 274 L 746 160 L 622 160 Z"
+                fill="url(#cad-hatch-metal-45)" stroke="#111827" stroke-width="1.8" stroke-linejoin="miter"/>
+
+          <!-- Front Mating Cover Plate (-45° mating metal hatch) -->
+          <path d="M 594 142 L 620 142 L 620 292 L 594 292 L 594 270 L 606 270 L 606 164 L 594 164 Z"
+                fill="url(#cad-hatch-metal-135)" stroke="#111827" stroke-width="1.6" stroke-linejoin="miter"/>
+
+          <!-- Silicone O-Ring Gasket Groove (polymer double-hatch) -->
+          <rect x="617" y="149" width="6" height="12" fill="url(#cad-hatch-polymer)" stroke="#111827" stroke-width="1.0"/>
+          <rect x="617" y="273" width="6" height="12" fill="url(#cad-hatch-polymer)" stroke="#111827" stroke-width="1.0"/>
+
+          <!-- Thermal Insulation Barrier (VIP cross-hatch) against rear wall -->
+          <rect x="720" y="162" width="24" height="110" fill="url(#cad-hatch-cross)" stroke="#111827" stroke-width="1.2"/>
+
+          <!-- Main PCB Assembly (FR-4 hatch) on brass standoffs -->
+          <rect x="668" y="172" width="12" height="90" fill="url(#cad-hatch-pcb)" stroke="#111827" stroke-width="1.3"/>
+          <!-- Standoffs -->
+          <rect x="680" y="182" width="40" height="8" fill="#E2E8F0" stroke="#111827" stroke-width="1.0"/>
+          <rect x="680" y="244" width="40" height="8" fill="#E2E8F0" stroke="#111827" stroke-width="1.0"/>
+          <!-- MCU IC Package -->
+          <rect x="652" y="196" width="16" height="32" fill="#FFFFFF" stroke="#111827" stroke-width="1.2"/>
+          <line x1="652" y1="204" x2="668" y2="204" stroke="#4B5563" stroke-width="0.7"/>
+          <line x1="652" y1="220" x2="668" y2="220" stroke="#4B5563" stroke-width="0.7"/>
+
+          <!-- Waterproof Probe Boss protruding left -->
+          <rect x="574" y="242" width="20" height="24" fill="url(#cad-hatch-metal-135)" stroke="#111827" stroke-width="1.4"/>
+          <rect x="562" y="248" width="12" height="12" fill="#FFFFFF" stroke="#111827" stroke-width="1.2"/>
+
+          <!-- Bottom M16 Gland Section -->
+          <rect x="662" y="292" width="24" height="20" fill="url(#cad-hatch-metal-45)" stroke="#111827" stroke-width="1.4"/>
+          <rect x="670" y="288" width="8" height="24" fill="#FFFFFF" stroke="#111827" stroke-width="0.9"/>
+
+          <!-- View caption -->
+          <text x="680" y="388" text-anchor="middle" font-family="SimSun, Times New Roman, serif" font-size="12" font-weight="700" fill="#111827">(b) A–A 全剖视图（Section A–A）</text>
+        </g>
+
+        <!-- Material Hatch Legend Strip (Bottom Right inside SVG) -->
+        <g id="hatch-legend" transform="translate(520, 416)">
+          <rect x="0" y="0" width="20" height="12" fill="url(#cad-hatch-metal-45)" stroke="#111827" stroke-width="0.9"/>
+          <text x="26" y="10" font-family="SimSun, serif" font-size="10.5" fill="#111827">铝合金壳体</text>
+
+          <rect x="108" y="0" width="20" height="12" fill="url(#cad-hatch-metal-135)" stroke="#111827" stroke-width="0.9"/>
+          <text x="134" y="10" font-family="SimSun, serif" font-size="10.5" fill="#111827">前密封端盖</text>
+
+          <rect x="216" y="0" width="20" height="12" fill="url(#cad-hatch-cross)" stroke="#111827" stroke-width="0.9"/>
+          <text x="242" y="10" font-family="SimSun, serif" font-size="10.5" fill="#111827">VIP 绝热层</text>
+
+          <rect x="320" y="0" width="20" height="12" fill="url(#cad-hatch-pcb)" stroke="#111827" stroke-width="0.9"/>
+          <text x="346" y="10" font-family="SimSun, serif" font-size="10.5" fill="#111827">FR-4 主控板</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Standard Engineering Title Block (auto-hidden under --bare) -->
+  <div class="title-block" data-bare-hide="true">
+    <div class="tb-cell"><span class="tb-k">图样名称</span><span class="tb-v">防潮采集终端壳体装配剖视图</span></div>
+    <div class="tb-cell"><span class="tb-k">壳体材料</span><span class="tb-v">6061-T6 铝合金 / IP67</span></div>
+    <div class="tb-cell"><span class="tb-k">图号 / 规范</span><span class="tb-v">VS-CAD-09 · GB/T 4457</span></div>
+    <div class="tb-cell"><span class="tb-k">比例</span><span class="tb-v">1 : 1.5</span></div>
+    <div class="tb-cell"><span class="tb-k">视角</span><span class="tb-v">第一角投影</span></div>
+  </div>
+</div>
+
+<script src="../scripts/cad_drafting.js"></script>
+<script>
+(function () {
+  const svg = '#cad-svg';
+  if (!window.VisualCAD) return;
+  VisualCAD.ensureDefs(svg);
+
+  // Centerlines on Front View & Section View (cleanly aligned with geometry)
+  VisualCAD.drawCenterline(svg, 112, 217, 364, 217);
+  VisualCAD.drawCenterline(svg, 558, 254, 610, 254);
+
+  // A-A Section Cutting Plane on Front View (shifted slightly clear above top dimension)
+  VisualCAD.drawSectionLine(svg, 238, 120, 238, 326, 'A', { arrowDir: 1, arrowLen: 15 });
+
+  // Engineering Dimensions with Tolerances — ALL strictly OUTSIDE part geometry!
+  VisualCAD.drawDimension(svg, 118, 142, 358, 142, '160 ±0.2', { side: 'above', offset: 54 });
+  VisualCAD.drawDimension(svg, 118, 142, 118, 292, '100 ±0.15', { side: 'left', offset: 38, rotateVertical: true });
+  VisualCAD.drawDimension(svg, 144, 292, 332, 292, '126 ±0.1', { side: 'below', offset: 48 });
+
+  // Section A-A Dimensions — ALL strictly OUTSIDE part geometry!
+  VisualCAD.drawDimension(svg, 594, 142, 764, 142, '114 ±0.2', { side: 'above', offset: 54 });
+  VisualCAD.drawDimension(svg, 720, 142, 744, 142, '16', { side: 'above', offset: 22 });
+  VisualCAD.drawDimension(svg, 764, 142, 764, 292, '100', { side: 'right', offset: 38, rotateVertical: true });
+
+  // ISO 128 Bent Engineering Leaders — ZERO crossings with any dimension line!
+  VisualCAD.drawLeader(svg, 144, 168, 92, 112, '4×Ø4.2 沉孔', 'M4 安装孔', { align: 'left', shelf: 72 });
+  VisualCAD.drawLeader(svg, 256, 254, 386, 248, 'Ø24 H7 探头座', '防水透气膜', { align: 'right', shelf: 82 });
+
+  // Section A-A Leaders routed cleanly ABOVE (y<128) or BELOW (y>292) the right-hand vertical '100' dimension
+  VisualCAD.drawLeader(svg, 620, 155, 566, 108, '① 硅胶 O 型圈', 'IP67 压缩量 22%', { align: 'left', shelf: 70 });
+  VisualCAD.drawLeader(svg, 674, 172, 836, 110, '② FR-4 主控板', '厚度 1.6 mm', { align: 'right', shelf: 90 });
+  VisualCAD.drawLeader(svg, 732, 266, 836, 310, '③ VIP 绝热板', 'λ ≤ 0.0045', { align: 'right', shelf: 90 });
+  VisualCAD.drawLeader(svg, 684, 304, 836, 354, '④ M16 格兰头', '外径 Ø6–10', { align: 'right', shelf: 90 });
+
+  // Scale Bar & GB/T First-Angle Orthographic Projection Symbol
+  VisualCAD.drawScaleBar(svg, 54, 420, 150, '100 mm', 4, { midLabel: '50' });
+  VisualCAD.drawProjectionSymbol(svg, 982, 54, 28, { angle: 'first' });
+})();
+</script>
+</body>
+</html>

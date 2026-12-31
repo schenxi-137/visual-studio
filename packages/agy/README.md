@@ -1,4 +1,4 @@
-# Visual Studio 作图引擎 · Antigravity (AGY) 版 (`v3.1.0`)
+# Visual Studio 作图引擎 · Antigravity (AGY) 版 (`v3.3.0`)
 
 面向 **Google Antigravity** 的完整插件包，开箱即用，支持自然语言自动触发、Swarm 子代理作图透传、内置 `image-generator` 3D 混合管线与 `generative_ui` 交互预览。
 
@@ -19,8 +19,8 @@
 
 ```text
 visual-studio/
-├── plugin.json               # AGY 插件清单 (v3.1.0)
+├── plugin.json               # AGY 插件清单 (v3.3.0)
 ├── assets/logo.svg           # 插件图标
-├── rules/AGENTS.md           # 全局常驻作图路由与审美规则
-└── skills/visual-craft/      # 完整技能手册、6 大模板、42 枚图标与跨平台脚本
+├── rules/AGENTS.md           # 全局常驻作图路由与去 AI 味审美规则
+└── skills/visual-craft/      # 完整技能手册、9 大模板、42 枚图标、CAD 组件与跨平台脚本
 ```

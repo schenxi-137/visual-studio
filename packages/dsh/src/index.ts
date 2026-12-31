@@ -1,13 +1,13 @@
 /**
  * @module dsh-visual-studio
  *
- * Zero-dependency DeepSeek Harness (Cordis) runtime plugin for Visual Studio v3.1.
+ * Zero-dependency DeepSeek Harness (Cordis) runtime plugin for Visual Studio v3.3.
  * Registers:
  *   1. Four native structured tools on `ctx.tools`:
  *      - visual_doctor        : verify Python, Playwright, browser, Matplotlib, PyMuPDF & CJK fonts
- *      - visual_list_assets   : return exact paths to 6 templates, 42 SVG icons, 8 chart recipes & scripts
- *      - visual_render_html   : render HTML/SVG (single or batch) to 3x PNG, 1-page PDF & 6-point QA_REPORT
- *      - visual_build_drawio  : build restrained Microsoft-YaHei .drawio mxGraph XML from JSON spec
+ *      - visual_list_assets   : return exact paths to 9 templates, 42 SVG icons, CAD kit, 8 chart recipes & scripts
+ *      - visual_render_html   : render HTML/SVG (single/batch) to 3x PNG, 1-page PDF & 8-point QA_REPORT (supports --theme & --bare)
+ *      - visual_build_drawio  : build restrained .drawio mxGraph XML (including TikZ & native sketch=1 whiteboard themes)
  *   2. Bundled skill provider on `ctx.skills` (auto-expands `<SKILL_DIR>` to real installed path).
  */
 
@@ -75,14 +75,14 @@ async function loadBundledSkill() {
     .replaceAll('<SKILL_DIR>', SKILL_DIR_POSIX)
     .replaceAll('${SKILL_DIR}', SKILL_DIR_POSIX);
   const description =
-    '顶刊级架构图、流程图、课程设计/论文配图与学术实验数据可视化引擎（Visual Studio v3.1）：6 套 75/18/7 克制配色模板、42 枚线性 SVG 图标、DOM 自动连线、3x PNG/单页 PDF 渲染与 6 项 QA、8 大顶刊数据图配方及 .drawio 生成器。';
+    '顶刊级架构图、流程图、课程设计/论文配图与学术实验数据可视化引擎（Visual Studio v3.3）：9 套克制模板（含 LaTeX/TikZ、离线手绘白板与 GB/T CAD 工程剖面）、--bare 纯论文脱壳、8 项 DOM/反八股文 QA、Origin 风格次刻度数据图配方及 .drawio 生成器。';
 
   return {
     name: 'visual-craft',
     description,
     whenToUse:
-      'Use whenever drawing, redesigning, or polishing architecture diagrams, flowcharts, roadmaps, spatial layouts, protocol frames, academic plots, or Draw.io files.',
-    metadata: { version: '3.2.0', plugin: 'dsh-visual-studio' },
+      'Use whenever drawing, redesigning, or polishing architecture diagrams, flowcharts, roadmaps, spatial layouts, CAD cross-sections, whiteboard sketches, protocol frames, academic plots, or Draw.io files.',
+    metadata: { version: '3.3.0', plugin: 'dsh-visual-studio' },
     resourceBase: SKILL_DIR_POSIX,
     locator: skillMdPath.replaceAll('\\', '/'),
     path: skillMdPath.replaceAll('\\', '/'),
@@ -148,7 +148,7 @@ export function apply(
     ctx.tools.register({
       name: 'visual_doctor',
       description:
-        'Check Visual Studio v3.1 runtime environment (Python, Playwright, Chrome/Edge/Chromium, Matplotlib, PyMuPDF, and CJK fonts).',
+        'Check Visual Studio v3.3 runtime environment (Python, Playwright, Chrome/Edge/Chromium, Matplotlib, PyMuPDF, and CJK fonts).',
       parameters: {
         type: 'object',
         properties: {
@@ -167,7 +167,7 @@ export function apply(
     ctx.tools.register({
       name: 'visual_list_assets',
       description:
-        'Return exact absolute paths to bundled Visual Studio v3.1 templates (6 archetypes), SVG icon catalog (42 icons), design tokens, and Python/JS scripts.',
+        'Return exact absolute paths to bundled Visual Studio v3.3 templates (9 archetypes including TikZ, hand-drawn sketch & CAD), SVG icon catalog (42 icons), CAD drafting components, design tokens, and Python/JS scripts.',
       parameters: { type: 'object', properties: {} },
       timeoutMs: 30_000,
       output: { schema: OUTPUT_SCHEMA, render: renderTextOutput },
@@ -180,19 +180,32 @@ export function apply(
               .map((f) => join(templatesDir, f).replaceAll('\\', '/'))
           : [];
         const payload = {
+          version: '3.3.0',
           skill_dir: SKILL_DIR_POSIX,
           skill_md: join(SKILL_DIR, 'SKILL.md').replaceAll('\\', '/'),
           design_tokens: join(SKILL_DIR, 'references', 'design_tokens.md').replaceAll('\\', '/'),
           svg_icons: join(SKILL_DIR, 'references', 'svg_icons.md').replaceAll('\\', '/'),
+          cad_components: join(SKILL_DIR, 'references', 'cad_components.md').replaceAll('\\', '/'),
           scripts: {
             render_visual: join(SCRIPTS_DIR, 'render_visual.py').replaceAll('\\', '/'),
             svg_connectors: join(SCRIPTS_DIR, 'svg_connectors.js').replaceAll('\\', '/'),
+            rough_sketch: join(SCRIPTS_DIR, 'rough_sketch.js').replaceAll('\\', '/'),
+            cad_drafting: join(SCRIPTS_DIR, 'cad_drafting.js').replaceAll('\\', '/'),
             plot_theme: join(SCRIPTS_DIR, 'plot_theme.py').replaceAll('\\', '/'),
             chart_recipes: join(SCRIPTS_DIR, 'chart_recipes.py').replaceAll('\\', '/'),
             build_drawio: join(SCRIPTS_DIR, 'build_drawio.py').replaceAll('\\', '/'),
             doctor: join(SCRIPTS_DIR, 'doctor.py').replaceAll('\\', '/'),
           },
           templates,
+          themes: [
+            'academic-blueprint',
+            'editorial-swiss',
+            'soft-bento',
+            'warm-paper',
+            'tech-slate-dark',
+            'latex-tikz-minimal',
+            'hand-drawn-sketch',
+          ],
           chart_recipes: [
             'ablation_bar',
             'convergence_band',
@@ -212,7 +225,7 @@ export function apply(
     ctx.tools.register({
       name: 'visual_render_html',
       description:
-        'Render HTML or SVG diagram(s) via Playwright headless Chrome/Edge into high-DPI PNG, exact 1-page vector PDF, and 6-point QA_REPORT (overflow, outside, overlap, tiny font, rainbow hue warning, broken images).',
+        'Render HTML or SVG diagram(s) via Playwright headless Chrome/Edge into high-DPI PNG, exact 1-page vector PDF, and 8-point DOM/anti-AI-fluff QA_REPORT. Supports --theme instant re-skinning and --bare pure paper mode.',
       parameters: {
         type: 'object',
         properties: {
@@ -230,10 +243,22 @@ export function apply(
           extract_svg: { type: 'boolean', description: 'Extract primary standalone <svg> to .svg file.' },
           bundle_images: { type: 'boolean', description: 'Inline local file:// images as base64.' },
           transparent: { type: 'boolean', description: 'Render PNG with transparent background.' },
+          bare: {
+            type: 'boolean',
+            description: 'Pure paper/kernel mode (--bare): hide poster header, kicker, subtitle, watermark and dot grid for Word/LaTeX captions.',
+          },
           theme: {
             type: 'string',
-            enum: ['academic-blueprint', 'editorial-swiss', 'soft-bento', 'warm-paper', 'tech-slate-dark', 'latex-tikz-minimal'],
-            description: 'Optional runtime data-theme override for instant re-skinning (e.g. latex-tikz-minimal).',
+            enum: [
+              'academic-blueprint',
+              'editorial-swiss',
+              'soft-bento',
+              'warm-paper',
+              'tech-slate-dark',
+              'latex-tikz-minimal',
+              'hand-drawn-sketch',
+            ],
+            description: 'Optional runtime data-theme override for instant re-skinning (e.g. latex-tikz-minimal, hand-drawn-sketch).',
           },
         },
       },
@@ -250,6 +275,7 @@ export function apply(
         extract_svg?: boolean;
         bundle_images?: boolean;
         transparent?: boolean;
+        bare?: boolean;
         theme?: string;
       }) => {
         const cli: string[] = [];
@@ -268,6 +294,7 @@ export function apply(
         if (args.extract_svg) cli.push('--extract-svg');
         if (args.bundle_images) cli.push('--bundle-images');
         if (args.transparent) cli.push('--transparent');
+        if (args.bare) cli.push('--bare');
         if (args.theme) cli.push('--theme', args.theme);
         return { content: await runPython(pythonCmd, 'render_visual.py', cli, timeoutMs) };
       },
@@ -286,8 +313,16 @@ export function apply(
           spec_json: { type: 'string', description: 'Inline JSON spec string.' },
           theme: {
             type: 'string',
-            enum: ['academic-blueprint', 'editorial-swiss', 'soft-bento', 'warm-paper', 'tech-slate-dark', 'latex-tikz-minimal'],
-            description: 'Restrained visual theme override.',
+            enum: [
+              'academic-blueprint',
+              'editorial-swiss',
+              'soft-bento',
+              'warm-paper',
+              'tech-slate-dark',
+              'latex-tikz-minimal',
+              'hand-drawn-sketch',
+            ],
+            description: 'Restrained visual theme override (supports latex-tikz-minimal & native sketch=1 hand-drawn-sketch).',
           },
           demo: { type: 'boolean', description: 'Generate built-in demo .drawio when no spec is supplied.' },
         },

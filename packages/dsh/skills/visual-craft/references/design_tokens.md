@@ -1,9 +1,9 @@
-# Visual Craft v3.0 设计 Token、版幅比例、黑白打印安全与资产索引
+# Visual Craft v3.3 设计 Token、版幅比例、黑白打印安全与资产索引
 
 > **克制色阶黄金律（75 / 18 / 7）**：75% 灰白底板与中性卡片 + 18% **唯一领域主色**（`--primary`）+ 7% **唯一战略焦点/告警色**（`--accent`）。
 > 严禁在同级节点间轮换 4~6 种高饱和彩虹色！同级普通节点统一使用 `--card` / `--surface-muted` + `--card-border`，仅核心创新模块与关键瓶颈激活 `--primary` / `--accent`。
 
-## 1. 五套克制色阶 CSS 变量
+## 1. 七套克制色阶 CSS 变量
 
 ```css
 /* === Preset 1: academic-blueprint (顶刊工程蓝图 · 论文/IEEE/专利) === */
@@ -183,6 +183,33 @@ html[data-theme="latex-tikz-minimal"] .hero-panel {
   border-radius: 2px !important;
   border-color: #1F2937 !important;
 }
+
+/* === Preset 7: hand-drawn-sketch (真人手绘白板风 · 技术博客/README/组会讨论) === */
+:root[data-theme="hand-drawn-sketch"] {
+  --bg: #FFFDF7;
+  --grid-dot: rgba(120, 113, 108, 0.14);
+  --surface: #FFFDF7;
+  --surface-muted: #F7F3E8;
+  --card: #FFFFFF;
+  --card-border: #292524;
+  --card-border-subtle: #57534E;
+  --text: #1C1917;
+  --text-secondary: #44403C;
+  --muted: #57534E;
+  --primary: #1E40AF;
+  --primary-mid: #2563EB;
+  --primary-soft: #EFF6FF;
+  --primary-border: #1E40AF;
+  --accent: #C2410C;
+  --accent-soft: #FFF7ED;
+  --accent-border: #C2410C;
+  --warn: #B45309;
+  --warn-soft: #FEF3C7;
+  --line: #292524;
+  --shadow: none;
+  --shadow-hero: none;
+}
+/* 配合 scripts/rough_sketch.js 或 render_visual.py --theme hand-drawn-sketch 自动施加双笔手绘描边与铅笔斜线底纹 */
 ```
 
 ## 2. 工程微点阵背景 + 块级精确画布约束
@@ -219,7 +246,7 @@ html, body { margin: 0; padding: 0; background: var(--bg); }
 3. **线条与图例分化**：在架构图中用“实线粗箭头 vs 虚线细箭头 vs 双向箭头”区分控制流与数据流；在数据统计图中优先开启 `plot_theme.py` 的 `bw_safe=True`（自动附带 `HATCHES` 柱纹、`LINESTYLES` 线型与 `MARKERS` 标记）。
 4. **快速自检**：在浏览器 DevTools 或导出后临时叠加 `filter: grayscale(100%)`，若所有层级与主次仍一眼分明，即通过黑白打印校验。
 
-## 5. Visual Craft v3.0 核心资产速查
+## 5. Visual Craft v3.3 核心资产速查
 
 | 资产路径 | 用途说明 |
 | :--- | :--- |
@@ -231,6 +258,12 @@ html, body { margin: 0; padding: 0; background: var(--bg); }
 | `templates/05_protocol_frame_sequence.html` | 原型 5：协议字节位域分段展开 + 三端时序交互 + 状态机跃迁与占空比微波形 |
 | `templates/06_hub_spoke_ecosystem.html` | 原型 6：中心决策枢纽辐射 + 六大语义场景节点（带双向流向胶囊标签） |
 | `scripts/svg_connectors.js` | 零依赖 DOM 自动锚点连线引擎（`VisualConnectors.drawLinks / drawFunnel / drawBus`），消除手工坐标错位 |
+| `references/cad_components.md` | GB/T 4457 & ISO 128 CAD 工程制图规范手册（6 种剖面斜线、公差尺寸线、中心线、剖切面与比例尺） |
+| `templates/07_latex_tikz_block_diagram.html` | 原型 7：LaTeX/TikZ 极简科研闭环控制与算法框图（纯白无阴影、1px 细黑线、Times+宋体斜体公式） |
+| `templates/08_hand_drawn_whiteboard.html` | 原型 8：真人手绘白板架构草图（离线 Rough-SVG 双笔描边 + 铅笔斜线底纹，零 AI 味） |
+| `templates/09_cad_engineering_blueprint.html` | 原型 9：真实 CAD 双视图工程剖面图（45°/-45° 剖面填充、公差尺寸、中心线、A–A 剖切面、比例尺与标题栏） |
+| `scripts/rough_sketch.js` | 零依赖离线手绘白板引擎（`VisualSketch.applyToCanvas`），支持 `--theme hand-drawn-sketch` 一键转手绘 |
+| `scripts/cad_drafting.js` | 零依赖 GB/T & ISO CAD 制图库（`VisualCAD.ensureDefs / drawDimension / drawCenterline / drawSectionLine / drawLeader / drawScaleBar`） |
 | `scripts/build_drawio.py` | JSON 规范一键转克制配色、微软雅黑 `.drawio`（mxGraph XML）可编辑源文件（支持自动布局与 `--demo`） |
 
 ## 6. 混合管线速览：AI 无字 3D 底图 + 矢量精准中文标注层

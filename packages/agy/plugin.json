@@ -1,8 +1,8 @@
 {
   "name": "visual-studio",
   "displayName": "Visual Studio 作图引擎",
-  "version": "3.2.0",
-  "description": "Publication-grade diagramming and academic visualization suite for Antigravity: 7 restrained HTML archetype templates (including LaTeX/TikZ minimal academic style), instant --theme re-skinning, 42 inline SVG icons, DOM auto-anchor connectors, cross-platform Playwright 3x PNG + exact 1-page PDF batch renderer with 6-point QA, 8 Matplotlib publication chart recipes with tikz/B&W print safety, hybrid AI-base + SVG callout pipeline, and JSON-to-.drawio export.",
+  "version": "3.3.0",
+  "description": "Publication-grade diagramming and academic visualization suite (v3.3): 9 restrained HTML archetype templates (including LaTeX/TikZ minimal, offline hand-drawn whiteboard sketch, and GB/T CAD engineering section blueprint), --bare pure paper mode, instant --theme re-skinning, 8-point DOM & anti-AI-fluff copy QA, Origin-style paper_strict Matplotlib recipes with inward minor ticks, 42 SVG icons, CAD drafting kit, and JSON-to-.drawio export.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "基于全景微轨+核心显微解剖模板画一张系统全流程架构图，按 Word 通栏输出 3x PNG 与精确单页矢量 PDF",

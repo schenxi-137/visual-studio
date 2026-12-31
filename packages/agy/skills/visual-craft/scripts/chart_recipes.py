@@ -36,6 +36,7 @@ from plot_theme import (
     get_figsize,
     get_series_style,
     is_bw_safe,
+    is_paper_strict,
     label_lines_directly,
     new_figure,
     style_axes,
@@ -330,7 +331,7 @@ def convergence_band(
     if direct_labels:
         label_lines_directly(ax)
     else:
-        ax.legend(loc="best", frameon=False)
+        ax.legend(loc="best", frameon=bool(mpl.rcParams.get("legend.frameon", False)))
 
     if callout:
         add_callout(
@@ -500,7 +501,7 @@ def grouped_bar(
             loc="lower left",
             bbox_to_anchor=(-0.01, 1.008),
             ncol=min(n_groups, 4),
-            frameon=False,
+            frameon=bool(mpl.rcParams.get("legend.frameon", False)),
             handlelength=1.4,
             columnspacing=1.15,
             borderaxespad=0.0,
@@ -709,7 +710,7 @@ def radar_profile(
             zorder=2,
         )
 
-    if title:
+    if title and not is_paper_strict():
         if subtitle:
             ax.text(
                 0.5, 1.22, title,
@@ -1090,7 +1091,7 @@ def distribution_compare(
             add_sig_bracket(ax, float(i1), float(i2), base_y + k * step_y, label=s_lbl, h=0.026 * span)
 
     if show_mean:
-        ax.legend(loc="upper right", frameon=False, fontsize=8.4)
+        ax.legend(loc="upper right", frameon=bool(mpl.rcParams.get("legend.frameon", False)), fontsize=8.4)
 
     if source:
         add_source(fig, source)
@@ -1278,8 +1279,9 @@ def telemetry_dual(
         sec_color = get_series_style(sec_offset, bw_safe=bw)["color"]
         if secondary_mode == "stacked":
             style_axes(ax2, xlabel=xlabel, ylabel=secondary_label, grid_axis="y")
-            ax1.legend(loc="upper left", frameon=False, ncol=min(len(handles), 3))
-            ax2.legend(loc="upper left", frameon=False, ncol=min(len(sec_handles), 3))
+            leg_frame = bool(mpl.rcParams.get("legend.frameon", False))
+            ax1.legend(loc="upper left", frameon=leg_frame, ncol=min(len(handles), 3))
+            ax2.legend(loc="upper left", frameon=leg_frame, ncol=min(len(sec_handles), 3))
         else:
             y2_lo, y2_hi = ax2.get_ylim()
             if anomaly_spans:
@@ -1297,7 +1299,7 @@ def telemetry_dual(
                 all_h, [h.get_label() for h in all_h],
                 loc="lower left",
                 bbox_to_anchor=(-0.01, 1.008),
-                frameon=False,
+                frameon=bool(mpl.rcParams.get("legend.frameon", False)),
                 ncol=min(len(all_h), 4),
                 borderaxespad=0.0,
             )
@@ -1306,7 +1308,7 @@ def telemetry_dual(
             ax1.legend(
                 loc="lower left",
                 bbox_to_anchor=(-0.01, 1.008),
-                frameon=False,
+                frameon=bool(mpl.rcParams.get("legend.frameon", False)),
                 ncol=min(len(handles), 4),
                 borderaxespad=0.0,
             )

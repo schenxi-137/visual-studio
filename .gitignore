@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Node / TypeScript
+node_modules/
+*.tsbuildinfo
+
+# Release artifacts (upload dist/*.zip to GitHub Releases instead of committing binaries)
+dist/
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

@@ -122,6 +122,24 @@ THEMES: Dict[str, Dict[str, str]] = {
         "sharp": "1",
         "font": "Times New Roman",
     },
+    "hand-drawn-sketch": {
+        "bg": "#FFFDF7",
+        "surface": "#F7F3E8",
+        "surface_muted": "#F3EDE2",
+        "card": "#FFFFFF",
+        "card_border": "#292524",
+        "text": "#1C1917",
+        "muted": "#57534E",
+        "primary": "#1E40AF",
+        "primary_soft": "#EFF6FF",
+        "primary_border": "#1E40AF",
+        "accent": "#C2410C",
+        "accent_soft": "#FFF7ED",
+        "accent_border": "#C2410C",
+        "line": "#292524",
+        "sketch": "1",
+        "font": "Comic Sans MS",
+    },
 }
 
 FONT_FAMILY = "Microsoft YaHei"
@@ -172,15 +190,17 @@ def _node_style(role: str, palette: Dict[str, str]) -> str:
         stroke_w = "1.3"
 
     is_sharp = palette.get("sharp") == "1"
+    is_sketch = palette.get("sketch") == "1"
     font = palette.get("font", FONT_FAMILY)
     round_str = "rounded=0;shadow=0;" if is_sharp else "rounded=1;arcSize=12;"
+    sketch_str = "sketch=1;curveFitting=1;jiggle=2;fillStyle=hachure;hachureGap=6;" if is_sketch else ""
     if is_sharp and role in ("primary", "accent"):
         stroke_w = "1.5"
     elif is_sharp:
         stroke_w = "1.0"
 
     return (
-        f"{round_str}whiteSpace=wrap;html=1;"
+        f"{round_str}{sketch_str}whiteSpace=wrap;html=1;"
         f"fillColor={fill};strokeColor={stroke};strokeWidth={stroke_w};"
         f"fontFamily={font};fontSize=12;fontColor={palette['text']};"
         f"spacingLeft=8;spacingRight=8;spacingTop=6;spacingBottom=6;"
@@ -203,11 +223,13 @@ def _lane_style(role: str, palette: Dict[str, str]) -> str:
         font_color = palette["text"]
 
     is_sharp = palette.get("sharp") == "1"
+    is_sketch = palette.get("sketch") == "1"
     font = palette.get("font", FONT_FAMILY)
     round_str = "rounded=0;shadow=0;" if is_sharp else "rounded=1;arcSize=6;"
+    sketch_str = "sketch=1;curveFitting=1;jiggle=2;" if is_sketch else ""
 
     return (
-        f"{round_str}whiteSpace=wrap;html=1;container=1;collapsible=0;"
+        f"{round_str}{sketch_str}whiteSpace=wrap;html=1;container=1;collapsible=0;"
         f"verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;"
         f"fillColor={fill};strokeColor={stroke};strokeWidth={'1.0' if is_sharp else '1.2'};"
         f"dashed=1;dashPattern=6 4;"
@@ -224,15 +246,17 @@ def _edge_style(edge: Dict[str, Any], palette: Dict[str, str]) -> str:
         else palette["line"]
     )
     is_sharp = palette.get("sharp") == "1"
+    is_sketch = palette.get("sketch") == "1"
     font = palette.get("font", FONT_FAMILY)
     default_w = 1.1 if is_sharp else (1.8 if role in ("primary", "accent") else 1.4)
     stroke_w = edge.get("width", default_w)
     dashed = "dashed=1;dashPattern=6 4;" if edge.get("dashed") else ""
     arr_kind = "classicThin" if is_sharp else "classic"
     start_arrow = f"startArrow={arr_kind};startFill=1;" if edge.get("bidirectional") else "startArrow=none;"
+    sketch_str = "sketch=1;curveFitting=1;jiggle=2;" if is_sketch else ""
 
     return (
-        f"edgeStyle=orthogonalEdgeStyle;rounded={'0' if is_sharp else '1'};orthogonalLoop=1;jettySize=auto;html=1;"
+        f"edgeStyle=orthogonalEdgeStyle;rounded={'0' if is_sharp else '1'};orthogonalLoop=1;jettySize=auto;html=1;{sketch_str}"
         f"strokeColor={color};strokeWidth={stroke_w};{dashed}"
         f"{start_arrow}endArrow={arr_kind};endFill=1;"
         f"fontFamily={font};fontSize=10.5;fontColor={color};"

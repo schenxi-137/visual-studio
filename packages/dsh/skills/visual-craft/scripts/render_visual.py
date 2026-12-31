@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-Visual Studio v3.0 - High-DPI HTML/SVG Diagram Renderer & Layout QA Checker.
+Visual Studio v3.3 - High-DPI HTML/SVG Diagram Renderer & 8-Point Layout/Copy QA Checker.
 Renders self-contained HTML or SVG files via Playwright + local Chrome/Edge
 into crisp high-DPI PNG, exact-fit 1-page vector PDF, and optional extracted SVG,
-with single-browser --batch mode, sizing presets, local image bundling, and
-automated DOM/palette/image QA verification.
+with single-browser --batch mode, --bare pure paper/kernel mode, runtime --theme
+re-skinning (including latex-tikz-minimal & offline hand-drawn-sketch), sizing
+presets, local image bundling, and automated 8-point DOM/palette/image/copy QA.
 """
 
 import argparse
@@ -43,6 +44,116 @@ PRESETS = {
 }
 
 SUPPORTED_EXTS = {".html", ".htm", ".svg"}
+
+SUPPORTED_THEMES = [
+    "academic-blueprint",
+    "editorial-swiss",
+    "soft-bento",
+    "warm-paper",
+    "tech-slate-dark",
+    "latex-tikz-minimal",
+    "hand-drawn-sketch",
+]
+
+TIKZ_OVERRIDE_CSS = """
+:root[data-theme="latex-tikz-minimal"] {
+  --bg: #FFFFFF !important;
+  --grid-dot: transparent !important;
+  --surface: #FFFFFF !important;
+  --surface-muted: #F8FAFC !important;
+  --card: #FFFFFF !important;
+  --card-border: #1F2937 !important;
+  --card-border-subtle: #4B5563 !important;
+  --text: #111111 !important;
+  --text-secondary: #1F2937 !important;
+  --muted: #4B5563 !important;
+  --primary: #111827 !important;
+  --primary-mid: #1E3A5F !important;
+  --primary-soft: #F1F5F9 !important;
+  --primary-border: #111827 !important;
+  --accent: #1E3A5F !important;
+  --accent-soft: #F8FAFC !important;
+  --accent-border: #1E3A5F !important;
+  --line: #111111 !important;
+  --shadow: none !important;
+  --shadow-hero: none !important;
+}
+html[data-theme="latex-tikz-minimal"] body,
+html[data-theme="latex-tikz-minimal"] #canvas {
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+  font-family: "Times New Roman", "SimSun", "Songti SC", "Noto Serif CJK SC", serif !important;
+  color: #111111 !important;
+}
+html[data-theme="latex-tikz-minimal"] #canvas * {
+  box-shadow: none !important;
+}
+html[data-theme="latex-tikz-minimal"] .card,
+html[data-theme="latex-tikz-minimal"] [data-node],
+html[data-theme="latex-tikz-minimal"] .lane,
+html[data-theme="latex-tikz-minimal"] .panel,
+html[data-theme="latex-tikz-minimal"] .hero-panel {
+  border-radius: 2px !important;
+  border-color: #1F2937 !important;
+}
+"""
+
+SKETCH_OVERRIDE_CSS = """
+:root[data-theme="hand-drawn-sketch"] {
+  --bg: #FFFDF7 !important;
+  --grid-dot: rgba(120, 113, 108, 0.14) !important;
+  --surface: #FFFDF7 !important;
+  --surface-muted: #F7F3E8 !important;
+  --card: #FFFFFF !important;
+  --card-border: #2C2A29 !important;
+  --card-border-subtle: #57534E !important;
+  --text: #1C1917 !important;
+  --text-secondary: #44403C !important;
+  --muted: #57534E !important;
+  --primary: #1E40AF !important;
+  --primary-mid: #2563EB !important;
+  --primary-soft: #EFF6FF !important;
+  --primary-border: #1E40AF !important;
+  --accent: #C2410C !important;
+  --accent-soft: #FFF7ED !important;
+  --accent-border: #C2410C !important;
+  --line: #292524 !important;
+  --shadow: none !important;
+  --shadow-hero: none !important;
+}
+html[data-theme="hand-drawn-sketch"] body,
+html[data-theme="hand-drawn-sketch"] #canvas {
+  background-color: #FFFDF7 !important;
+  background-image: radial-gradient(rgba(120, 113, 108, 0.15) 1px, transparent 1px) !important;
+  background-size: 20px 20px !important;
+  font-family: "Segoe Print", "Comic Sans MS", "KaiTi", "STKaiti", "LXGW WenKai", "Microsoft YaHei", cursive, sans-serif !important;
+  color: #1C1917 !important;
+}
+html[data-theme="hand-drawn-sketch"] #canvas * {
+  box-shadow: none !important;
+}
+"""
+
+BARE_OVERRIDE_CSS = """
+html[data-bare="true"] body,
+html[data-bare="true"] #canvas {
+  background-image: none !important;
+}
+html[data-bare="true"] #canvas {
+  padding: 16px 20px !important;
+}
+html[data-bare="true"] header.header,
+html[data-bare="true"] .header,
+html[data-bare="true"] .canvas-header,
+html[data-bare="true"] .canvas-footer,
+html[data-bare="true"] .viewport-footer,
+html[data-bare="true"] .watermark,
+html[data-bare="true"] .fig-tag,
+html[data-bare="true"] .notation-bar .mono,
+html[data-bare="true"] [data-bare-hide] {
+  display: none !important;
+}
+"""
 
 
 def find_browser_executable():
@@ -361,8 +472,89 @@ QA_JS = r"""
   const distinctSaturatedHues = clusters.length;
   const rainbowHueWarning = distinctSaturatedHues > 3;
 
+  // 7. Direction 2: Academic conciseness & anti-AI-fluff text QA
+  const activeTheme = (document.documentElement.getAttribute('data-theme') || '').toLowerCase();
+  const isBareMode = document.documentElement.getAttribute('data-bare') === 'true';
+  const isStrictPaper = isBareMode || activeTheme === 'latex-tikz-minimal';
+  const nodeCharLimit = isStrictPaper ? 36 : 56;
+
+  const semanticNodes = Array.from(
+    target.querySelectorAll('.card, [data-node], .block, .callout-card, .term-box, .spoke-card, .step-card')
+  ).filter((el) => {
+    const st = window.getComputedStyle(el);
+    if (isHidden(el, st)) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 12 && r.height > 12;
+  });
+
+  // Keep leaf-most semantic nodes (skip outer containers that wrap child nodes)
+  const leafNodes = semanticNodes.filter(
+    (el) => !semanticNodes.some((other) => other !== el && el.contains(other))
+  );
+
+  function extractVisibleNodeText(el) {
+    const clone = el.cloneNode(true);
+    clone.querySelectorAll('svg, style, script').forEach((n) => n.remove());
+    return (clone.textContent || '').replace(/\s+/g, ' ').trim();
+  }
+
+  let totalNodeChars = 0;
+  let maxNodeChars = 0;
+  const longNodes = [];
+  for (const el of leafNodes) {
+    const txt = extractVisibleNodeText(el);
+    const len = txt.length;
+    totalNodeChars += len;
+    if (len > maxNodeChars) maxNodeChars = len;
+    if (len > nodeCharLimit) {
+      longNodes.push({
+        node: describeEl(el),
+        chars: len,
+        limit: nodeCharLimit,
+      });
+    }
+  }
+  const avgNodeChars = leafNodes.length > 0 ? Number((totalNodeChars / leafNodes.length).toFixed(1)) : 0;
+
+  // Scan visible text for AI marketing buzzwords / fluff cliches
+  const clichePatterns = [
+    /全景赋能/g, /智能赋能/g, /深度赋能/g, /数字底座/g, /智慧底座/g, /生态底座/g,
+    /全栈闭环/g, /毫秒级自愈/g, /降本增效/g, /一网统管/g, /数智化/g,
+    /多模态智能决策引擎/g, /高可用弹性底座/g,
+    /\bZero-Trust\b/gi, /\bCloud-Native\b/gi, /\bAI-Powered\b/gi,
+    /\bNext-Gen\b/gi, /\bSynergy\b/gi, /\bEnd-to-End Intelligent\b/gi,
+  ];
+  const canvasClone = target.cloneNode(true);
+  canvasClone.querySelectorAll('style, script').forEach((n) => n.remove());
+  // Remove hidden nodes before text scan
+  const allCanvasText = (target.innerText || '').replace(/\s+/g, ' ');
+  const aiCliches = [];
+  for (const rx of clichePatterns) {
+    const matches = allCanvasText.match(rx);
+    if (matches) {
+      for (const m of matches) {
+        if (!aiCliches.includes(m)) aiCliches.push(m);
+      }
+    }
+  }
+
+  // 8. Decorative tag pills inside nodes (flag in strict paper / bare mode)
+  const pillEls = Array.from(
+    target.querySelectorAll('.badge, .tag, .pill, .chip, .tag-pill, .spec-chip, [data-pill]')
+  ).filter((el) => {
+    const st = window.getComputedStyle(el);
+    if (isHidden(el, st)) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 4 && r.height > 4;
+  });
+  const tagPillCount = pillEls.length;
+  const paperTagPillWarning = isStrictPaper && tagPillCount > 2;
+  const verbosityWarning = aiCliches.length > 0 || (isStrictPaper && avgNodeChars > 42);
+
   return {
     selector: selector,
+    active_theme: activeTheme || 'default',
+    bare_mode: isBareMode,
     canvas_width: Math.round(tr.width),
     canvas_height: Math.round(tr.height),
     overflow_count: overflows.length,
@@ -372,12 +564,22 @@ QA_JS = r"""
     distinct_saturated_hues: distinctSaturatedHues,
     rainbow_hue_warning: rainbowHueWarning,
     broken_image_count: brokenImages.length,
+    node_count: leafNodes.length,
+    avg_node_chars: avgNodeChars,
+    max_node_chars: maxNodeChars,
+    long_node_count: longNodes.length,
+    ai_cliche_count: aiCliches.length,
+    tag_pill_count: tagPillCount,
+    paper_tag_pill_warning: paperTagPillWarning,
+    verbosity_warning: verbosityWarning,
     overflows: overflows.slice(0, 8),
     outside: outside.slice(0, 8),
     overlaps: overlaps.slice(0, 8),
     tiny_fonts: tinyFonts.slice(0, 8),
     saturated_hue_buckets: clusters.slice(0, 12),
     broken_images: brokenImages.slice(0, 8),
+    long_nodes: longNodes.slice(0, 8),
+    ai_cliches: aiCliches.slice(0, 12),
   };
 }
 """
@@ -602,8 +804,57 @@ def _inject_base_tag(html_text: str, base_dir: Path) -> str:
     return base_tag + "\n" + html_text
 
 
-def prepare_input_html(input_path: Path, bundle_images: bool = False):
-    """Wrap standalone .svg into HTML and optionally bundle local images into a temp file."""
+def _inject_runtime_overrides(html_text: str, theme: str | None = None, bare: bool = False) -> str:
+    """Inject data-theme / data-bare attributes and CSS BEFORE scripts run so connectors measure exact final geometry."""
+    out = html_text
+    if theme:
+        if re.search(r'<html\b[^>]*\bdata-theme\s*=', out, flags=re.IGNORECASE):
+            out = re.sub(
+                r'(<html\b[^>]*?\bdata-theme\s*=\s*)(["\'])[^"\']*\2',
+                rf'\1"{theme}"',
+                out,
+                count=1,
+                flags=re.IGNORECASE,
+            )
+        elif re.search(r"<html\b", out, flags=re.IGNORECASE):
+            out = re.sub(r"(<html\b)", rf'\1 data-theme="{theme}"', out, count=1, flags=re.IGNORECASE)
+
+    if bare:
+        if re.search(r'<html\b[^>]*\bdata-bare\s*=', out, flags=re.IGNORECASE):
+            out = re.sub(
+                r'(<html\b[^>]*?\bdata-bare\s*=\s*)(["\'])[^"\']*\2',
+                r'\1"true"',
+                out,
+                count=1,
+                flags=re.IGNORECASE,
+            )
+        elif re.search(r"<html\b", out, flags=re.IGNORECASE):
+            out = re.sub(r"(<html\b)", r'\1 data-bare="true"', out, count=1, flags=re.IGNORECASE)
+
+    css_parts = []
+    if theme == "latex-tikz-minimal":
+        css_parts.append(TIKZ_OVERRIDE_CSS)
+    elif theme == "hand-drawn-sketch":
+        css_parts.append(SKETCH_OVERRIDE_CSS)
+    if bare:
+        css_parts.append(BARE_OVERRIDE_CSS)
+
+    if css_parts:
+        style_block = "\n<style id=\"vs-runtime-overrides\">\n" + "\n".join(css_parts) + "\n</style>\n"
+        if re.search(r"</head>", out, flags=re.IGNORECASE):
+            out = re.sub(r"</head>", lambda _: style_block + "</head>", out, count=1, flags=re.IGNORECASE)
+        else:
+            out = style_block + out
+    return out
+
+
+def prepare_input_html(
+    input_path: Path,
+    bundle_images: bool = False,
+    theme: str | None = None,
+    bare: bool = False,
+):
+    """Wrap standalone .svg into HTML, inject pre-layout theme/bare overrides, and optionally bundle local images."""
     base_dir = input_path.parent.resolve()
     base_href = base_dir.as_uri().rstrip("/") + "/"
 
@@ -623,6 +874,8 @@ def prepare_input_html(input_path: Path, bundle_images: bool = False):
 </html>"""
         if bundle_images:
             wrapped = _bundle_html_images(wrapped, base_dir)
+        if theme or bare:
+            wrapped = _inject_runtime_overrides(wrapped, theme=theme, bare=bare)
         tmp = tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8")
         tmp.write(wrapped)
         tmp.close()
@@ -640,6 +893,12 @@ def prepare_input_html(input_path: Path, bundle_images: bool = False):
         normalized = _normalize_windows_img_paths(html_text)
         if normalized != html_text:
             html_text = normalized
+            needs_temp = True
+
+    if theme or bare:
+        overridden = _inject_runtime_overrides(html_text, theme=theme, bare=bare)
+        if overridden != html_text:
+            html_text = overridden
             needs_temp = True
 
     if not needs_temp:
@@ -702,7 +961,12 @@ def postprocess_pdf(pdf_path: Path) -> int | None:
 def render_one(browser, input_path: Path, output_path: Path, opts: dict) -> dict:
     """Render a single HTML/SVG file using an existing Playwright browser instance."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    html_path, temp_file = prepare_input_html(input_path, bundle_images=opts["bundle_images"])
+    html_path, temp_file = prepare_input_html(
+        input_path,
+        bundle_images=opts["bundle_images"],
+        theme=opts.get("theme"),
+        bare=opts.get("bare", False),
+    )
 
     context = None
     try:
@@ -714,55 +978,6 @@ def render_one(browser, input_path: Path, output_path: Path, opts: dict) -> dict
         page_errors = []
         page.on("pageerror", lambda err: page_errors.append(str(err)))
         page.goto(html_path.as_uri(), wait_until="networkidle")
-
-        # Optional instant re-skinning via --theme (e.g., --theme latex-tikz-minimal)
-        if opts.get("theme"):
-            target_theme = opts["theme"]
-            page.evaluate("(t) => document.documentElement.setAttribute('data-theme', t)", target_theme)
-            if target_theme == "latex-tikz-minimal":
-                page.add_style_tag(content="""
-                    :root[data-theme="latex-tikz-minimal"] {
-                      --bg: #FFFFFF !important;
-                      --grid-dot: transparent !important;
-                      --surface: #FFFFFF !important;
-                      --surface-muted: #F8FAFC !important;
-                      --card: #FFFFFF !important;
-                      --card-border: #1F2937 !important;
-                      --card-border-subtle: #4B5563 !important;
-                      --text: #111111 !important;
-                      --text-secondary: #1F2937 !important;
-                      --muted: #4B5563 !important;
-                      --primary: #111827 !important;
-                      --primary-mid: #1E3A5F !important;
-                      --primary-soft: #F1F5F9 !important;
-                      --primary-border: #111827 !important;
-                      --accent: #1E3A5F !important;
-                      --accent-soft: #F8FAFC !important;
-                      --accent-border: #1E3A5F !important;
-                      --line: #111111 !important;
-                      --shadow: none !important;
-                      --shadow-hero: none !important;
-                    }
-                    html[data-theme="latex-tikz-minimal"] body,
-                    html[data-theme="latex-tikz-minimal"] #canvas {
-                      background-color: #FFFFFF !important;
-                      background-image: none !important;
-                      font-family: "Times New Roman", "SimSun", "Songti SC", "Noto Serif CJK SC", serif !important;
-                      color: #111111 !important;
-                    }
-                    html[data-theme="latex-tikz-minimal"] #canvas * {
-                      box-shadow: none !important;
-                    }
-                    html[data-theme="latex-tikz-minimal"] .card,
-                    html[data-theme="latex-tikz-minimal"] [data-node],
-                    html[data-theme="latex-tikz-minimal"] .lane,
-                    html[data-theme="latex-tikz-minimal"] .panel,
-                    html[data-theme="latex-tikz-minimal"] .hero-panel {
-                      border-radius: 2px !important;
-                      border-color: #1F2937 !important;
-                    }
-                """)
-            page.evaluate("() => window.dispatchEvent(new Event('resize'))")
 
         # Wait for fonts and two animation frames so JS connector scripts finish
         page.evaluate(
@@ -778,6 +993,20 @@ def render_one(browser, input_path: Path, output_path: Path, opts: dict) -> dict
                 if page.locator(fallback).count():
                     selector = fallback
                     break
+
+        # Direction 3: If active theme is hand-drawn-sketch, run offline rough_sketch.js overlay
+        active_theme = page.evaluate("() => (document.documentElement.getAttribute('data-theme') || '').toLowerCase()")
+        if active_theme == "hand-drawn-sketch":
+            has_sketch = page.evaluate("() => Boolean(window.VisualSketch)")
+            if not has_sketch:
+                sketch_js = Path(__file__).resolve().parent / "rough_sketch.js"
+                if sketch_js.exists():
+                    page.add_script_tag(content=sketch_js.read_text(encoding="utf-8"))
+            page.evaluate(
+                "(sel) => { if (window.VisualSketch && !window.__vsSketchApplied) { window.VisualSketch.applyToCanvas(sel); window.__vsSketchApplied = true; } }",
+                selector,
+            )
+            page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
 
         locator = page.locator(selector).first
         box = locator.bounding_box()
@@ -855,6 +1084,8 @@ def render_one(browser, input_path: Path, output_path: Path, opts: dict) -> dict
         return {
             "status": "ok",
             "preset": opts["preset"],
+            "theme": opts.get("theme") or active_theme or "default",
+            "bare": bool(opts.get("bare", False)),
             "input": str(input_path),
             "output_png": str(output_path),
             "output_pdf": str(pdf_path) if pdf_path else None,
@@ -907,6 +1138,7 @@ def resolve_options(args) -> dict:
         "bundle_images": args.bundle_images,
         "transparent": args.transparent,
         "theme": args.theme,
+        "bare": args.bare,
     }
 
 
@@ -1013,16 +1245,14 @@ def main():
     parser.add_argument("--bundle-images", action="store_true", help="Inline local images as base64 data URIs before rendering")
     parser.add_argument(
         "--theme",
-        choices=[
-            "academic-blueprint",
-            "editorial-swiss",
-            "soft-bento",
-            "warm-paper",
-            "tech-slate-dark",
-            "latex-tikz-minimal",
-        ],
+        choices=SUPPORTED_THEMES,
         default=None,
-        help="Optional runtime data-theme override for instant re-skinning (e.g. latex-tikz-minimal)",
+        help="Optional runtime data-theme override for instant re-skinning (e.g. latex-tikz-minimal, hand-drawn-sketch)",
+    )
+    parser.add_argument(
+        "--bare",
+        action="store_true",
+        help="Pure paper/kernel mode: strip poster header, kicker, subtitle, watermark and dot grid for Word/LaTeX captions",
     )
     parser.add_argument("--transparent", action="store_true", help="Use transparent background for PNG")
     args = parser.parse_args()
